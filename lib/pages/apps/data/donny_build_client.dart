@@ -28,7 +28,7 @@ class DonnyBuildClient {
         'revision': identity['revision'], 'subdir': identity['subdir'] ?? '.',
       });
     } on AppHttpException catch (e) {
-      if (e.statusCode == 403) throw const DonnyLicenseDenied();
+      if (e.statusCode == 403 && (e.body?.contains('license_not_verified') ?? false)) throw const DonnyLicenseDenied();
       rethrow;
     }
     final id = submitted is Map ? submitted['id'] : null;

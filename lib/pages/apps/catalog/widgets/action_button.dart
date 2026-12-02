@@ -165,14 +165,14 @@ class AppActionButton extends StatelessWidget {
   }
 
   Future<void> _install(BuildContext context) async {
-    final translated = !app.isAtp && await DonnyReleaseIndex.find(app.alias, engine.api.api, engine.api.target) != null;
+    final translated = await DonnyReleaseIndex.find(app.alias, engine.api.api, engine.api.target) != null;
     if (!context.mounted) return;
     if (!translated && UnifiedCatalog.identity(app.alias) == null) {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Originální aplikace'),
-          content: const Text('Česká verze není dostupná. Oprávnění k úpravě nebo redistribuci nemusí být doloženo. Aplikace se stáhne z původního katalogu a nainstaluje přímo do Flipperu v originálním jazyce.'),
+          content: const Text('Překladový katalog zatím neobsahuje ověřený zdroj této aplikace. Nejde o zamítnutí licence. Můžeš zkusit obnovit katalog později, nebo nainstalovat kompatibilní originál.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Zrušit')),
             TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Instalovat')),
@@ -181,7 +181,7 @@ class AppActionButton extends StatelessWidget {
       );
       if (proceed != true || !context.mounted) return;
     }
-    final ok = await engine.installOrUpdate(app, category: category, detail: detail);
+    final ok = await engine.installOrUpdate(app, category: category, detail: detail, originalOnly: !translated && UnifiedCatalog.identity(app.alias) == null);
     if (!ok && context.mounted && engine.takeLicenseDenied(app.alias)) {
       final proceed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
         title: const Text('Překlad není povolen'),

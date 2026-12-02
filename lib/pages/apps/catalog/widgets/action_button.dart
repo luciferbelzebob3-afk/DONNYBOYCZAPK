@@ -8,6 +8,7 @@ import '../../actions.dart';
 import '../../data/catalog_state.dart';
 import '../../data/install_engine.dart';
 import '../../data/donny_release_index.dart';
+import '../../data/unified_catalog.dart';
 import '../../data/models/card.dart';
 import '../../data/models/category.dart';
 import '../../data/models/detail.dart';
@@ -87,7 +88,7 @@ class AppActionButton extends StatelessWidget {
           builder: (context, snapshot) {
             final installed = engine.manifests.byAlias(app.alias);
             final release = snapshot.data;
-            if (engine.isReady && installed != null && release != null && installed.versionUid != release['sha256']) {
+            if (engine.isReady && installed != null && ((release != null && installed.versionUid != release['sha256']) || (release == null && UnifiedCatalog.identity(app.alias) != null && !installed.versionUid.startsWith('donny-build:')))) {
               return _ActionRow(size: size, primary: _buildButton(label: 'Přeložit aplikaci', color: colors.accent, onTap: () => engine.installOrUpdate(app, category: category, detail: detail)));
             }
             return _ActionRow(
@@ -166,7 +167,7 @@ class AppActionButton extends StatelessWidget {
   Future<void> _install(BuildContext context) async {
     final translated = !app.isAtp && await DonnyReleaseIndex.find(app.alias, engine.api.api, engine.api.target) != null;
     if (!context.mounted) return;
-    if (!translated) {
+    if (!translated && UnifiedCatalog.identity(app.alias) == null) {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(

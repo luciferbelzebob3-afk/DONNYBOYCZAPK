@@ -12,6 +12,7 @@ import 'catalog_context.dart';
 import 'models/card.dart';
 import 'donny_release_index.dart';
 import 'unified_catalog.dart';
+import 'donny_build_client.dart';
 
 enum BinaryStage { queued, download, build }
 
@@ -67,6 +68,12 @@ class CatalogBinarySource implements AppBinarySource {
         throw StateError('Kontrolni soucet DONNY BOY FAP nesouhlasi');
       }
       return bytes;
+    }
+    final identity = UnifiedCatalog.identity(card.alias);
+    if (identity != null) {
+      return DonnyBuildClient.fetch(identity, api: api.api, target: api.target,
+        onBuild: () => onProgress(BinaryStage.build, 0),
+        isCancelled: isCancelled);
     }
     if (UnifiedCatalog.isServerOnly(card)) {
       throw StateError('Kompatibilni originalni FAP neni dostupny');

@@ -6,11 +6,15 @@ import 'atp/atp_source.dart';
 
 class UnifiedCatalog {
   static final _uri = Uri.parse('https://raw.githubusercontent.com/luciferbelzebob3-afk/DONNYBOYCZ-BUILD-SERVER/main/distribution/install-catalog.json');
+  static final _identities = <String, Map<String, dynamic>>{};
+  static Map<String, dynamic>? identity(String alias) => _identities[alias];
   static final _cards = <String, AppCard>{};
   static bool isServerOnly(AppCard c) => c.id.startsWith('donny-source:');
 
   static Future<List<AppCard>> load(AppsCatalogApi api) async {
     final cards = <String, AppCard>{};
+    final identities = <String, Map<String, dynamic>>{};
+    final ambiguous = <String>{};
     try {
       final body = await AppHttp.getJsonCached(_uri, ttl: const Duration(minutes: 5));
       if (body is Map && body['applications'] is List) {
@@ -18,6 +22,10 @@ class UnifiedCatalog {
           if (row is! Map) continue;
           final id = row['id'];
           if (id is! String || !RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id)) continue;
+          if (row['repository'] is String && row['revision'] is String) {
+            if (identities.containsKey(id)) ambiguous.add(id);
+            identities[id] = Map<String, dynamic>.from(row);
+          }
           final revision = row['revision']?.toString() ?? '';
           cards.putIfAbsent(id, () => AppCard(
             id: 'donny-source:$id', alias: id, categoryId: row['category']?.toString() ?? '',
@@ -51,6 +59,8 @@ class UnifiedCatalog {
     } catch (_) {
       if (cards.isEmpty) rethrow;
     }
+    for (final id in ambiguous) { identities.remove(id); }
+    _identities..clear()..addAll(identities);
     _cards..clear()..addAll(cards);
     return cards.values.toList();
   }

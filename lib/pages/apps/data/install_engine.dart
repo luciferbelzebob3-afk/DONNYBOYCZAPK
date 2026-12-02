@@ -13,6 +13,7 @@ import '../../../services/storage/fap_icons.dart';
 import '../../../components/codec/fap/icon.dart';
 import 'binary_sources.dart';
 import 'donny_release_index.dart';
+import 'unified_catalog.dart';
 import 'categories.dart';
 import 'catalog_context.dart';
 import 'catalog_api.dart';
@@ -283,11 +284,15 @@ class InstallEngine extends ChangeNotifier {
         _throwIfCancelled(app.alias);
 
         final translated = await DonnyReleaseIndex.find(app.alias, api.api, api.target);
-        final source = translated != null ? sources.catalog : sources.forCard(app);
+        final buildIdentity = UnifiedCatalog.identity(app.alias);
+        final source = translated != null || buildIdentity != null ? sources.catalog : sources.forCard(app);
 
         var cv = detail?.card.currentVersion ?? app.currentVersion;
         if (translated != null) {
           cv = AppCurrentVersion(id: translated['sha256'] as String, name: app.name, version: '', shortDescription: app.shortDescription, iconUri: app.iconUri, screenshots: app.screenshots, currentBuild: AppBuild(id: translated['sha256'] as String, sdk: AppSdk(id: api.api ?? '', name: api.api ?? '', target: api.target ?? '', api: api.api ?? '', isLatestRelease: false)));
+        }
+        if (translated == null && buildIdentity != null && api.api != null && api.target == 'f7') {
+          cv = AppCurrentVersion(id: 'donny-build:${buildIdentity['revision']}', name: app.name, version: '', shortDescription: app.shortDescription, iconUri: app.iconUri, screenshots: app.screenshots, currentBuild: AppBuild(id: 'donny-build', sdk: AppSdk(id: api.api!, name: api.api!, target: api.target!, api: api.api!, isLatestRelease: false)));
         }
         if (cv == null || cv.id.isEmpty || cv.currentBuild == null) {
           final fetched = await api.fetchApp(app.alias);

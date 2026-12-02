@@ -93,6 +93,25 @@ jobs:
             dist/DonnyBoy-signing.cms \
             --target "$(git rev-parse HEAD)" --title "DonnyBoy $RELEASE_VERSION" \
             --notes-file tool/donnyboy/release-notes.md
+      - name: Aktualizovat README po vydani
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp tool/donnyboy/update_release_docs.py "$RUNNER_TEMP/update_release_docs.py"
+          git config user.name "DonnyBoy release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for branch in main dev; do
+            git fetch origin "$branch"
+            git worktree add --detach "$RUNNER_TEMP/docs-$branch" "origin/$branch"
+            (cd "$RUNNER_TEMP/docs-$branch"
+             python3 "$RUNNER_TEMP/update_release_docs.py"
+             git add README.md
+             if ! git diff --cached --quiet; then
+               git commit -m "Update Android release documentation"
+               git push origin HEAD:"$branch"
+             fi)
+            git worktree remove "$RUNNER_TEMP/docs-$branch"
+          done
       - name: Odstranit docasny soukromy klic z runneru
         if: always()
         run: |

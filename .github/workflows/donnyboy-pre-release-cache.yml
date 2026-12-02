@@ -35,16 +35,16 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-${{ runner.arch }}-donny-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-donny-gradle-v2-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-donny-gradle-
+            ${{ runner.os }}-${{ runner.arch }}-donny-gradle-v2-
       - name: Restore additional Android SDK components
         id: android-cache
         uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cache/donny-android-sdk
-          key: ${{ runner.os }}-${{ runner.arch }}-donny-android-3.47.1-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'pubspec.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-donny-android-v2-3.47.1-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'pubspec.lock') }}
       - name: Restore missing SDK packages only
         run: |
           mkdir -p ~/.cache/donny-android-sdk
@@ -62,8 +62,7 @@ jobs:
       - name: Prepare Flutter Android artifacts
         run: flutter precache --android
       - name: Resolve Android toolchain and dependencies
-        working-directory: android
-        run: bash ./gradlew :app:dependencies :app:assembleDebug --dry-run --no-daemon
+        run: flutter build apk --release --build-name=0.0.0 --build-number=1
       - name: Collect newly installed Android SDK packages
         if: always() && steps.android-cache.outcome == 'success' && steps.android-cache.outputs.cache-hit != 'true'
         run: |

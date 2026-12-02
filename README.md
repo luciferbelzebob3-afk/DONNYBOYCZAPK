@@ -8,6 +8,18 @@ DonnyBoy upravuju pro svůj firmware [DONNY BOY CZ](https://github.com/luciferbe
 
 Černý pozadí, oranžový detaily a náš kluk v kapuci. Žádnej účet navíc, žádný předplatný.
 
+<!-- android-release:start -->
+## Aktuální vydání: 1.0.2
+
+[**Stáhnout APK 1.0.2**](https://github.com/luciferbelzebob3-afk/DONNYBOYCZAPK/releases/download/v1.0.2/DonnyBoy-1.0.2.apk) · [Všechna vydání](https://github.com/luciferbelzebob3-afk/DONNYBOYCZAPK/releases)
+
+- Černobílý animovaný DonnyBoy na hlavní obrazovce.
+- Sjednocený katalog a požadavky na překlad a sestavení FAP.
+- Nabídka kompatibilního originálu při zamítnutí licence.
+
+Produkční katalog a nasazení API zatím nebyly ověřeny. Dodatečné testy byly vynechány.
+<!-- android-release:end -->
+
 ## Co v aplikaci najdeš
 
 - Připojení k Flipperu přes Bluetooth nebo USB.

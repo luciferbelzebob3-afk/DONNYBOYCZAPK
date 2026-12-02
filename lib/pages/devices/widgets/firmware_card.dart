@@ -321,7 +321,9 @@ class _FirmwareCardState extends State<FirmwareCard> {
       child: Column(
         children: [
           if (config.isSingle) _slide(entry) else _carousel(config),
-          _FirmwareControls(
+          if (entry.shortName == 'donnyboy')
+            const Padding(padding: EdgeInsets.all(12), child: Text('Stabilní vydání DONNY BOY CZ z GitHubu'))
+          else _FirmwareControls(
             entry: entry,
             fetchState: fetchState,
             channelId: _fw.selectedChannelId(entry),

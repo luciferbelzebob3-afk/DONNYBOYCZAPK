@@ -6,10 +6,8 @@ import '../../components/navigation.dart';
 import '../../services/home_widget/service.dart';
 import '../../services/localization/l10n.dart';
 import '../../theme/theme.dart';
-import 'pages/apps.dart';
 import 'pages/device.dart';
 import 'pages/diagnostics.dart';
-import 'pages/flibler.dart';
 import 'pages/language.dart';
 import 'pages/map.dart';
 import 'pages/push.dart';
@@ -177,20 +175,6 @@ class SettingsPage extends StatelessWidget {
           const SizedBox(height: 10),
           GroupedCardList<_Category>(
             items: [
-              _Category(
-                title: context.l10n.settingsAppsTitle,
-                subtitle: context.l10n.settingsAppsSubtitle,
-                asset: 'assets/ic/app/apps.svg',
-                color: const Color(0xFF5C9BE8),
-                page: (_) => const AppsSettingsPage(),
-              ),
-              _Category(
-                title: 'Flibler',
-                subtitle: context.l10n.settingsFliblerSubtitle,
-                asset: 'assets/ic/fileformat/settings.svg',
-                color: const Color(0xFF4DB6AC),
-                page: (_) => const AssemblerSettingsPage(),
-              ),
               _Category(
                 title: context.l10n.settingsDiagnosticsTitle,
                 subtitle: context.l10n.settingsDiagnosticsSubtitle,

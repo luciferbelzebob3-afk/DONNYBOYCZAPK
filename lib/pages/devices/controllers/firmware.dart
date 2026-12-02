@@ -41,6 +41,7 @@ class FirmwareController extends ChangeNotifier {
   bool _disposed = false;
 
   String selectedChannelId(FirmwareEntry entry) {
+    if (entry.shortName == 'donnyboy') return 'release';
     final selected = _selections[entry.shortName]?.channelId;
     return selected == null ||
             selected.isEmpty ||
@@ -77,6 +78,7 @@ class FirmwareController extends ChangeNotifier {
   void ensureDirectory(FirmwareEntry entry) => _repo.ensure(entry);
 
   void setChannel(FirmwareEntry entry, String channelId) {
+    if (entry.shortName == 'donnyboy') return;
     if (!channelsFor(entry).any((channel) => channel.id == channelId)) return;
     final selection = _selectionFor(entry.shortName);
     selection.channelId = channelId;

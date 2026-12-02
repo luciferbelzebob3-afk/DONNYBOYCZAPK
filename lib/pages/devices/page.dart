@@ -5,6 +5,9 @@ import '../../services/localization/l10n.dart';
 import '../../components/navigation.dart';
 import '../../theme/theme.dart';
 import 'widgets/info_line.dart';
+import 'widgets/donnyboy_mascot.dart';
+import 'firmware/update_tracker.dart';
+import 'firmware/update_state.dart';
 import '../../components/notification.dart';
 import 'widgets/page_card.dart';
 import 'device_scope.dart';
@@ -101,6 +104,15 @@ class DeviceTab extends StatelessWidget {
                           AutoConnectHintCard(links: LinkService.instance),
                           // Always in tree — preserves carousel state across
                           // connect/disconnect without rebuilding.
+                          ListenableBuilder(
+                            listenable: FirmwareUpdateTracker.instance,
+                            builder: (context, _) {
+                              final update = FirmwareUpdateTracker.instance.stateFor(DeviceScope.clientOf(context).scopedDeviceId, 'donnyboy');
+                              final mood = update is UpdateDone ? DonnyMood.done : update != null && update is! UpdateIdle && update is! UpdateError ? DonnyMood.updating : state == DeviceConnectionState.connecting ? DonnyMood.searching : ctrl.isConnected ? DonnyMood.connected : DonnyMood.sleeping;
+                              return DonnyBoyMascot(mood: mood);
+                            },
+                          ),
+                          if (!ctrl.isConnected && !inDfu) ConnectCard(links: LinkService.instance),
                           FirmwareCard(
                             deviceVersion: ctrl.firmwareVersion,
                             deviceInfo: ctrl.info,
@@ -131,7 +143,7 @@ class DeviceTab extends StatelessWidget {
         return const SizedBox.shrink(key: ValueKey('recovery'));
       case DeviceConnectionState.disconnected:
       case DeviceConnectionState.connecting:
-        return const _DisconnectedContent(key: ValueKey('disconnected'));
+        return const SizedBox.shrink(key: ValueKey('disconnected'));
     }
   }
 
@@ -258,20 +270,6 @@ class _ConnectedContent extends StatelessWidget {
 }
 
 // ── Disconnected content ──────────────────────────────────────────────────────
-
-class _DisconnectedContent extends StatelessWidget {
-  const _DisconnectedContent({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const SizedBox(height: 14),
-        ConnectCard(links: LinkService.instance),
-      ],
-    );
-  }
-}
 
 class _ResponsiveCardGrid extends StatelessWidget {
   const _ResponsiveCardGrid({required this.children});

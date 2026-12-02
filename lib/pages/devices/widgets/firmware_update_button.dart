@@ -348,7 +348,9 @@ class _FirmwareUpdateButtonState extends State<FirmwareUpdateButton> {
     // down and rebuilt on every device switch, and a flash that kept reporting
     // only while its button happened to exist is how the progress used to go
     // missing.
-    if (_isOutcome(state)) {
+    if (state is UpdateDone) {
+      _tracker.publish(target, widget.entry.shortName, state);
+    } else if (_isOutcome(state)) {
       _tracker.clear(target);
     } else {
       _tracker.publish(target, widget.entry.shortName, state);

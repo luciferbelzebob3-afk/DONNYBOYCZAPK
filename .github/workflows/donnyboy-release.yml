@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Overit nove vydani
@@ -38,12 +38,12 @@ jobs:
             -subj "/CN=DonnyBoy runner ${{ github.run_id }}" \
             -keyout "$RUNNER_TEMP/donnyboy-transfer.key" -out "$RUNNER_TEMP/donnyboy-transfer.pem"
           cat "$RUNNER_TEMP/donnyboy-transfer.pem"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: DonnyBoy-transfer-${{ github.run_id }}
           path: ${{ runner.temp }}/donnyboy-transfer.pem
           retention-days: 1
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -57,7 +57,7 @@ jobs:
           DONNYBOY_KEY_PASSWORD: ${{ secrets.DONNYBOY_KEY_PASSWORD }}
         run: bash tool/donnyboy/prepare_signing.sh
       - name: Uchovat zasifrovany podpisovy balicek
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: DonnyBoy-signing-encrypted
           path: dist/DonnyBoy-signing.cms
@@ -78,8 +78,8 @@ jobs:
           python3 tool/donnyboy/verify_signature.py dist/APK-SIGNATURE.txt "$expected"
           cd dist
           sha256sum *.apk > SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@v6
+        if: success()
         with:
           name: DonnyBoy-release
           path: dist/*

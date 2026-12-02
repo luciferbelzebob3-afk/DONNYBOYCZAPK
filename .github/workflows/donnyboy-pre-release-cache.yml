@@ -1,0 +1,83 @@
+name: DonnyBoy Pre-release Cache
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ['.github/workflows/donnyboy-pre-release-cache.yml']
+permissions:
+  contents: read
+jobs:
+  warm-cache:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Prepare project
+        run: python3 tool/donnyboy/bootstrap.py
+      - name: Use preinstalled Java 17
+        id: java
+        run: |
+          if [[ -n "${JAVA_HOME_17_X64:-}" && -x "$JAVA_HOME_17_X64/bin/java" ]]; then
+            echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+            echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v5
+        if: steps.java.outputs.available != 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Restore Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-${{ runner.arch }}-donny-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-donny-gradle-
+      - name: Restore additional Android SDK components
+        id: android-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cache/donny-android-sdk
+          key: ${{ runner.os }}-${{ runner.arch }}-donny-android-3.47.1-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'pubspec.lock') }}
+      - name: Restore missing SDK packages only
+        run: |
+          mkdir -p ~/.cache/donny-android-sdk
+          for kind in ndk cmake platforms build-tools; do
+            mkdir -p "$ANDROID_HOME/$kind"
+            find "$ANDROID_HOME/$kind" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort > "$RUNNER_TEMP/donny-$kind-before"
+            if [[ -d "$HOME/.cache/donny-android-sdk/$kind" ]]; then
+              for pkg in "$HOME/.cache/donny-android-sdk/$kind/"*; do
+                [[ -d "$pkg" ]] || continue
+                [[ -e "$ANDROID_HOME/$kind/${pkg##*/}" ]] || cp -a "$pkg" "$ANDROID_HOME/$kind/"
+              done
+            fi
+          done
+      - uses: ./.github/actions/setup-flutter
+      - name: Prepare Flutter Android artifacts
+        run: flutter precache --android
+      - name: Resolve Android toolchain and dependencies
+        working-directory: android
+        run: bash ./gradlew :app:dependencies :app:assembleDebug --dry-run --no-daemon
+      - name: Collect newly installed Android SDK packages
+        if: always() && steps.android-cache.outcome == 'success' && steps.android-cache.outputs.cache-hit != 'true'
+        run: |
+          for kind in ndk cmake platforms build-tools; do
+            mkdir -p "$HOME/.cache/donny-android-sdk/$kind"
+            for pkg in "$ANDROID_HOME/$kind/"*; do
+              [[ -d "$pkg" && -f "$pkg/source.properties" ]] || continue
+              grep -Fxq "${pkg##*/}" "$RUNNER_TEMP/donny-$kind-before" && continue
+              [[ -e "$HOME/.cache/donny-android-sdk/$kind/${pkg##*/}" ]] || cp -a "$pkg" "$HOME/.cache/donny-android-sdk/$kind/"
+            done
+          done
+      - name: Save additional Android SDK components
+        if: always() && steps.android-cache.outcome == 'success' && steps.android-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/donny-android-sdk
+          key: ${{ steps.android-cache.outputs.cache-primary-key }}

@@ -32,7 +32,8 @@ abstract class AppBinarySource {
 }
 
 class CatalogBinarySource implements AppBinarySource {
-  CatalogBinarySource({required this.api, required this.catalog});
+  CatalogBinarySource({required this.api, required this.catalog, this.originalOnly = false});
+  final bool originalOnly;
 
   final AppsCatalogApi api;
   final CatalogContext catalog;
@@ -58,7 +59,7 @@ class CatalogBinarySource implements AppBinarySource {
     required BinaryProgress onProgress,
     required bool Function() isCancelled,
   }) async {
-    final translated = await DonnyReleaseIndex.find(card.alias, api.api, api.target);
+    final translated = originalOnly ? null : await DonnyReleaseIndex.find(card.alias, api.api, api.target);
     if (translated != null) {
       final bytes = await AppHttp.getBytes(Uri.parse(translated['download_url'] as String),
         onProgress: (received, total) {
@@ -69,7 +70,7 @@ class CatalogBinarySource implements AppBinarySource {
       }
       return bytes;
     }
-    final identity = UnifiedCatalog.identity(card.alias);
+    final identity = originalOnly ? null : UnifiedCatalog.identity(card.alias);
     if (identity != null) {
       return DonnyBuildClient.fetch(identity, api: api.api, target: api.target,
         onBuild: () => onProgress(BinaryStage.build, 0),

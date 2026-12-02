@@ -89,7 +89,7 @@ class AppActionButton extends StatelessWidget {
             final installed = engine.manifests.byAlias(app.alias);
             final release = snapshot.data;
             if (engine.isReady && installed != null && ((release != null && installed.versionUid != release['sha256']) || (release == null && UnifiedCatalog.identity(app.alias) != null && !installed.versionUid.startsWith('donny-build:')))) {
-              return _ActionRow(size: size, primary: _buildButton(label: 'Přeložit aplikaci', color: colors.accent, onTap: () => engine.installOrUpdate(app, category: category, detail: detail)));
+              return _ActionRow(size: size, primary: _buildButton(label: 'Přeložit aplikaci', color: colors.accent, onTap: () => _install(context)));
             }
             return _ActionRow(
           size: size,
@@ -182,6 +182,17 @@ class AppActionButton extends StatelessWidget {
       if (proceed != true || !context.mounted) return;
     }
     final ok = await engine.installOrUpdate(app, category: category, detail: detail);
+    if (!ok && context.mounted && engine.takeLicenseDenied(app.alias)) {
+      final proceed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+        title: const Text('Překlad není povolen'),
+        content: const Text('Oprávnění k překladu nebylo ověřeno. Chceš nainstalovat kompatibilní originál z původního zdroje?'),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Zrušit')), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Instalovat originál'))],
+      ));
+      if (proceed != true || !context.mounted) return;
+      final original = await engine.installOrUpdate(app, category: category, detail: detail, originalOnly: true);
+      if (!original && context.mounted) context.showNotification('Kompatibilní originální FAP není dostupný.', type: QNotificationType.warning);
+      return;
+    }
     if (!ok && context.mounted) {
       context.showNotification('Instalace se nezdařila. Kompatibilní FAP nemusí být dostupný.', type: QNotificationType.warning);
     }

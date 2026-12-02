@@ -1,6 +1,12 @@
 import 'package:crypto/crypto.dart';
 import '../../../services/http/app_http.dart';
 
+class DonnyLicenseDenied implements Exception {
+  const DonnyLicenseDenied();
+  @override
+  String toString() => 'Licence překladu nebyla ověřena';
+}
+
 /// Public gateway; credentials remain on the server.
 class DonnyBuildClient {
   static const _base = 'https://donny-build-api.luciferbelzebob.workers.dev';
@@ -22,7 +28,7 @@ class DonnyBuildClient {
         'revision': identity['revision'], 'subdir': identity['subdir'] ?? '.',
       });
     } on AppHttpException catch (e) {
-      if (e.statusCode == 403) throw StateError('Licence překladu nebyla ověřena');
+      if (e.statusCode == 403) throw const DonnyLicenseDenied();
       rethrow;
     }
     final id = submitted is Map ? submitted['id'] : null;

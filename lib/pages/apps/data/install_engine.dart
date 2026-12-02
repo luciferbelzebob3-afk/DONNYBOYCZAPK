@@ -14,6 +14,7 @@ import '../../../components/codec/fap/icon.dart';
 import 'binary_sources.dart';
 import 'donny_release_index.dart';
 import 'unified_catalog.dart';
+import 'donny_build_client.dart';
 import 'categories.dart';
 import 'catalog_context.dart';
 import 'catalog_api.dart';
@@ -237,11 +238,16 @@ class InstallEngine extends ChangeNotifier {
   /// pattern in `Scrub` recognises one. `update` against `install` is the
   /// distinction worth having, because an update also has to remove what was
   /// there.
+  final _licenseDenied = <String>{};
+  bool takeLicenseDenied(String alias) => _licenseDenied.remove(alias);
+
   Future<bool> installOrUpdate(
     AppCard app, {
     AppCategory? category,
     AppDetail? detail,
+    bool originalOnly = false,
   }) {
+    _licenseDenied.remove(app.alias);
     if (!isReady || app.alias.isEmpty) return Future.value(false);
     if (_actions.containsKey(app.alias)) return Future.value(false);
 
@@ -256,7 +262,7 @@ class InstallEngine extends ChangeNotifier {
       trace.note('update', wasInstalled);
       final ok = await _enqueueTask(
         app.alias,
-        () => _performInstall(app, category: category, detail: detail),
+        () => _performInstall(app, category: category, detail: detail, originalOnly: originalOnly),
       );
       // `_performInstall` reports a failure by answering false, so without
       // this every refused install would arrive as a successful operation.
@@ -269,6 +275,7 @@ class InstallEngine extends ChangeNotifier {
     AppCard app, {
     AppCategory? category,
     AppDetail? detail,
+    bool originalOnly = false,
   }) async {
     if (!_actions.containsKey(app.alias)) return false;
     final token = client.deviceToken;
@@ -283,9 +290,9 @@ class InstallEngine extends ChangeNotifier {
         await catalog.ensureDeviceFilters(required: true);
         _throwIfCancelled(app.alias);
 
-        final translated = await DonnyReleaseIndex.find(app.alias, api.api, api.target);
-        final buildIdentity = UnifiedCatalog.identity(app.alias);
-        final source = translated != null || buildIdentity != null ? sources.catalog : sources.forCard(app);
+        final translated = originalOnly ? null : await DonnyReleaseIndex.find(app.alias, api.api, api.target);
+        final buildIdentity = originalOnly ? null : UnifiedCatalog.identity(app.alias);
+        final source = originalOnly && !app.isAtp ? CatalogBinarySource(api: api, catalog: catalog, originalOnly: true) : translated != null || buildIdentity != null ? sources.catalog : sources.forCard(app);
 
         var cv = detail?.card.currentVersion ?? app.currentVersion;
         if (translated != null) {
@@ -434,6 +441,7 @@ class InstallEngine extends ChangeNotifier {
     // Link drops are rethrown past this to be requeued, and restore has no
     // catch of its own and fails through the queue worker instead. The cause
     // stops here.
+    if (error is DonnyLicenseDenied) _licenseDenied.add(alias);
     LogService.warn('[InstallEngine] $what $alias failed: $error');
     await Future<void>.delayed(const Duration(seconds: 2));
     _clearAction(alias);

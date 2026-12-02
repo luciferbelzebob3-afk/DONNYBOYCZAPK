@@ -82,7 +82,15 @@ class AppActionButton extends StatelessWidget {
           ),
         );
       case CatalogAppState.open:
-        return _ActionRow(
+        return FutureBuilder<Map<String, dynamic>?>(
+          future: DonnyReleaseIndex.find(app.alias, engine.api.api, engine.api.target),
+          builder: (context, snapshot) {
+            final installed = engine.manifests.byAlias(app.alias);
+            final release = snapshot.data;
+            if (engine.isReady && installed != null && release != null && installed.versionUid != release['sha256']) {
+              return _ActionRow(size: size, primary: _buildButton(label: 'Přeložit aplikaci', color: colors.accent, onTap: () => engine.installOrUpdate(app, category: category, detail: detail)));
+            }
+            return _ActionRow(
           size: size,
           primary: _buildButton(
             label: l10n.appActionOpen,
@@ -93,6 +101,8 @@ class AppActionButton extends StatelessWidget {
             size: size,
             onTap: () => _confirmDelete(context),
           ),
+        );
+          },
         );
     }
   }

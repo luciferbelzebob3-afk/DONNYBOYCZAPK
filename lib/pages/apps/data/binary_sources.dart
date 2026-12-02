@@ -4,13 +4,13 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-import '../../../services/assembler/app_build_router.dart';
 import '../../../services/http/app_http.dart';
 import 'atp/atp_index.dart';
 import 'atp/atp_source.dart';
 import 'catalog_api.dart';
 import 'catalog_context.dart';
 import 'models/card.dart';
+import 'donny_release_index.dart';
 
 enum BinaryStage { queued, download, build }
 
@@ -56,25 +56,18 @@ class CatalogBinarySource implements AppBinarySource {
     required BinaryProgress onProgress,
     required bool Function() isCancelled,
   }) async {
-    if (catalog.sourceBuildEnabled) {
-      return AppBuildRouter.build(
-        alias: card.alias,
-        bundleUrl: api.sourceBundleUri(version.id).toString(),
-        target: catalog.deviceTarget ?? 'f7',
-        api: catalog.deviceApi,
-        uid: card.id,
-        versionUid: version.id,
-        fetchBundle: (progress) =>
-            api.fetchSourceBundle(version.id, onProgress: progress),
-        isCancelled: isCancelled,
-        onStage: (stage, progress) => onProgress(switch (stage) {
-          AppBuildStage.queued => BinaryStage.queued,
-          AppBuildStage.download => BinaryStage.download,
-          AppBuildStage.build => BinaryStage.build,
-        }, progress),
-      );
+    final translated = await DonnyReleaseIndex.find(card.alias, api.api, api.target);
+    if (translated != null) {
+      final bytes = await AppHttp.getBytes(Uri.parse(translated['download_url'] as String),
+        onProgress: (received, total) {
+          if (total != null && total > 0) onProgress(BinaryStage.download, received / total);
+        });
+      if (sha256.convert(bytes).toString() != translated['sha256']) {
+        throw StateError('Kontrolni soucet DONNY BOY FAP nesouhlasi');
+      }
+      return bytes;
     }
-
+    // Original compatible binary only; no source build fallback.
     void report(int received, int? total) {
       if (total == null || total <= 0) return;
       onProgress(BinaryStage.download, received / total);
@@ -86,7 +79,7 @@ class CatalogBinarySource implements AppBinarySource {
       if (e.statusCode != 404) rethrow;
       final appApi = await _appApi(card, version);
       final canFallback = appApi.isNotEmpty && appApi != api.api;
-      if (canFallback && catalog.apiFallbackEnabled) {
+      if (canFallback && catalog.apiFallbackEnabled && appApi == api.api) {
         return api.fetchFapBuild(
           version.id,
           onProgress: report,

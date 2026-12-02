@@ -7,6 +7,7 @@ import '../../../../components/progress_button.dart';
 import '../../actions.dart';
 import '../../data/catalog_state.dart';
 import '../../data/install_engine.dart';
+import '../../data/donny_release_index.dart';
 import '../../data/models/card.dart';
 import '../../data/models/category.dart';
 import '../../data/models/detail.dart';
@@ -64,7 +65,7 @@ class AppActionButton extends StatelessWidget {
           primary: _buildButton(
             label: l10n.appActionInstall,
             color: colors.accent,
-            onTap: _install,
+            onTap: () => _install(context),
           ),
         );
       case CatalogAppState.update:
@@ -73,7 +74,7 @@ class AppActionButton extends StatelessWidget {
           primary: _buildButton(
             label: l10n.appActionUpdate,
             color: colors.success,
-            onTap: _install,
+            onTap: () => _install(context),
           ),
           secondary: _DeleteButton(
             size: size,
@@ -152,8 +153,27 @@ class AppActionButton extends StatelessWidget {
     );
   }
 
-  void _install() {
-    engine.installOrUpdate(app, category: category, detail: detail);
+  Future<void> _install(BuildContext context) async {
+    final translated = !app.isAtp && await DonnyReleaseIndex.find(app.alias, engine.api.api, engine.api.target) != null;
+    if (!context.mounted) return;
+    if (!translated) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Originální aplikace'),
+          content: const Text('Česká verze není dostupná. Oprávnění k úpravě nebo redistribuci nemusí být doloženo. Aplikace se stáhne z původního katalogu a nainstaluje přímo do Flipperu v originálním jazyce.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Zrušit')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Instalovat')),
+          ],
+        ),
+      );
+      if (proceed != true || !context.mounted) return;
+    }
+    final ok = await engine.installOrUpdate(app, category: category, detail: detail);
+    if (!ok && context.mounted) {
+      context.showNotification('Instalace se nezdařila. Kompatibilní FAP nemusí být dostupný.', type: QNotificationType.warning);
+    }
   }
 
   Future<void> _launchApp(BuildContext context) => launchApp(

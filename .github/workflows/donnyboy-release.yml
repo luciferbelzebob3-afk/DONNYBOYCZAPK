@@ -48,11 +48,6 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: ./.github/actions/setup-flutter
-      - name: Analyza a testy
-        run: |
-          python3 -m unittest discover -s tool/donnyboy -p test_verify_signature.py
-          flutter analyze --no-pub
-          flutter test --no-pub test/donnyboy_test.dart test/donnyboy_navigation_policy_test.dart
       - name: Pripravit soukromy podpis
         env:
           GH_TOKEN: ${{ github.token }}

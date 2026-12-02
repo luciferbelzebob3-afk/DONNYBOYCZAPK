@@ -11,6 +11,7 @@ import 'catalog_api.dart';
 import 'catalog_context.dart';
 import 'models/card.dart';
 import 'donny_release_index.dart';
+import 'unified_catalog.dart';
 
 enum BinaryStage { queued, download, build }
 
@@ -66,6 +67,9 @@ class CatalogBinarySource implements AppBinarySource {
         throw StateError('Kontrolni soucet DONNY BOY FAP nesouhlasi');
       }
       return bytes;
+    }
+    if (UnifiedCatalog.isServerOnly(card)) {
+      throw StateError('Kompatibilni originalni FAP neni dostupny');
     }
     // Original compatible binary only; no source build fallback.
     void report(int received, int? total) {

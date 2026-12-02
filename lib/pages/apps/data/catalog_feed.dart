@@ -1,4 +1,5 @@
 import 'catalog_api.dart';
+import 'unified_catalog.dart';
 import 'models/card.dart';
 import 'models/category.dart';
 
@@ -8,12 +9,14 @@ class CatalogFeed {
   final AppsCatalogApi api;
 
   int _offset = 0;
+  List<AppCard>? _all;
   bool _hasMore = true;
 
   bool get hasMore => _hasMore;
 
   void reset() {
     _offset = 0;
+    _all = null;
     _hasMore = true;
   }
 
@@ -24,15 +27,15 @@ class CatalogFeed {
     String query = '',
   }) async {
     if (!_hasMore) return const [];
-    final page = await api.fetchApps(
-      offset: _offset,
-      limit: limit,
-      sortBy: sort,
-      categoryId: category?.id,
-      query: query.isEmpty ? null : query,
-    );
-    _offset = page.nextOffset;
-    _hasMore = page.hasMore;
-    return page.items;
+    final all = _all ??= await UnifiedCatalog.load(api);
+    final needle = query.toLowerCase();
+    final filtered = all.where((c) =>
+      (category == null || c.categoryId == category.id) &&
+      (needle.isEmpty || '${c.name} ${c.alias} ${c.shortDescription}'.toLowerCase().contains(needle))
+    ).toList();
+    final page = filtered.skip(_offset).take(limit).toList();
+    _offset += page.length;
+    _hasMore = _offset < filtered.length;
+    return page;
   }
 }

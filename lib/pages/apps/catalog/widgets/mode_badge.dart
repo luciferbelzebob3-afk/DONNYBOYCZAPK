@@ -19,13 +19,13 @@ class CatalogModeBadge extends StatelessWidget {
   final String? catalogApi;
 
   IconData _icon() => switch (mode) {
-    CatalogMode.sourceBuild => Icons.construction_rounded,
+    CatalogMode.extraSources => Icons.hub_rounded,
     CatalogMode.nearestApi => Icons.warning_amber_rounded,
     _ => Icons.check_circle_rounded,
   };
 
   Color _color(QAppColors colors) => switch (mode) {
-    CatalogMode.sourceBuild => colors.accent,
+    CatalogMode.extraSources => colors.accent,
     CatalogMode.nearestApi => Colors.amber.shade600,
     _ => colors.success,
   };
@@ -34,8 +34,8 @@ class CatalogModeBadge extends StatelessWidget {
     final device = deviceApi;
     if (device == null) return l10n.catalogBadgeNoDevice;
     switch (mode) {
-      case CatalogMode.sourceBuild:
-        return l10n.catalogBadgeSourceBuild(device);
+      case CatalogMode.extraSources:
+        return l10n.catalogBadgeExtraSources(device);
       case CatalogMode.nearestApi:
         return l10n.catalogBadgeNearestApi(device, catalogApi ?? '?');
       default:

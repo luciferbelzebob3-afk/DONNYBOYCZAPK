@@ -13,14 +13,12 @@ AppSdk _sdk(String api, {String target = 'f7', bool latest = false}) => AppSdk(
 CatalogMode _modeFor(
   List<AppSdk> sdks,
   String deviceApi, {
-  bool builderAvailable = false,
   CatalogModePreference preference = CatalogModePreference.auto,
 }) {
   final res = resolveCatalogApi(sdks, deviceApi);
   return resolveCatalogMode(
     verdict: res.verdict,
     hasNearestApi: res.api != null,
-    builderAvailable: builderAvailable,
     preference: preference,
   );
 }
@@ -33,59 +31,25 @@ void main() {
     expect(_modeFor(catalog, '87.6'), CatalogMode.normal);
   });
 
-  test('catalog behind the firmware builds from source when it can', () {
-    expect(
-      _modeFor(catalog, '88.0', builderAvailable: true),
-      CatalogMode.sourceBuild,
-    );
-  });
-
-  test('without a builder the nearest catalog api is used', () {
+  test('the nearest catalog api stands in when there is one', () {
     expect(_modeFor(catalog, '88.0'), CatalogMode.nearestApi);
     expect(_modeFor(catalog, '87.0'), CatalogMode.normal);
   });
 
-  test('firmware the catalog cannot serve leaves the manager', () {
-    expect(_modeFor(catalog, '85.0'), CatalogMode.managerOnly);
-    expect(_modeFor(catalog, '90.0'), CatalogMode.managerOnly);
-    expect(
-      _modeFor(catalog, '90.0', builderAvailable: true),
-      CatalogMode.sourceBuild,
-    );
+  // The build server and all-the-plugins still have apps for a firmware the
+  // official catalog cannot serve, so the screen no longer gives up on it.
+  test('firmware the catalog cannot serve lists the other sources', () {
+    expect(_modeFor(catalog, '85.0'), CatalogMode.extraSources);
+    expect(_modeFor(catalog, '90.0'), CatalogMode.extraSources);
   });
 
-  test('a stored preference wins over the automatic decision', () {
+  test('only the user sends the screen to the manager', () {
     expect(
       _modeFor(catalog, '87.1', preference: CatalogModePreference.manager),
       CatalogMode.managerOnly,
     );
     expect(
-      _modeFor(
-        catalog,
-        '88.0',
-        builderAvailable: true,
-        preference: CatalogModePreference.catalog,
-      ),
-      CatalogMode.nearestApi,
-    );
-    expect(
-      _modeFor(
-        catalog,
-        '87.1',
-        builderAvailable: true,
-        preference: CatalogModePreference.sourceBuild,
-      ),
-      CatalogMode.sourceBuild,
-    );
-  });
-
-  test('build-from-source preference falls back when nothing can build', () {
-    expect(
-      _modeFor(catalog, '87.1', preference: CatalogModePreference.sourceBuild),
-      CatalogMode.normal,
-    );
-    expect(
-      _modeFor(catalog, '88.0', preference: CatalogModePreference.sourceBuild),
+      _modeFor(catalog, '88.0', preference: CatalogModePreference.catalog),
       CatalogMode.nearestApi,
     );
   });
@@ -96,5 +60,10 @@ void main() {
     }
     expect(CatalogModePreference.parse(null), CatalogModePreference.auto);
     expect(CatalogModePreference.parse('gone'), CatalogModePreference.auto);
+    // A build-from-source choice stored by an older version.
+    expect(
+      CatalogModePreference.parse('sourceBuild'),
+      CatalogModePreference.auto,
+    );
   });
 }

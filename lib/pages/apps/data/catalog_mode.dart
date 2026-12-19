@@ -2,20 +2,25 @@ import '../../../services/localization/l10n.dart';
 import '../../../components/codec/fap/api_version.dart';
 import 'models/card.dart';
 
-/// How the catalog works right now. Resolved automatically from the firmware
-/// API, the catalog SDK list and the builder availability; the user only ever
-/// overrides it from the apps settings.
+/// How the official part of the catalog works right now. Resolved
+/// automatically from the firmware API and the catalog SDK list; the user only
+/// ever overrides it from the apps settings.
+///
+/// The merged catalog always lists all-the-plugins and the DONNY BOY build
+/// server as well. [extraSources] is the mode in which the official catalog
+/// contributes nothing - it serves no API this firmware loads, or it did not
+/// answer - and those two are the whole list.
 enum CatalogMode {
   resolving,
   normal,
-  sourceBuild,
+  extraSources,
   nearestApi,
   managerOnly;
 
   String get label => switch (this) {
     CatalogMode.resolving => l10n.catalogModeResolving,
     CatalogMode.normal => l10n.catalogModeNormal,
-    CatalogMode.sourceBuild => l10n.catalogModeSourceBuild,
+    CatalogMode.extraSources => l10n.catalogModeExtraSources,
     CatalogMode.nearestApi => l10n.catalogModeNearestApi,
     CatalogMode.managerOnly => l10n.catalogModeManagerOnly,
   };
@@ -25,7 +30,6 @@ enum CatalogMode {
 enum CatalogModePreference {
   auto,
   catalog,
-  sourceBuild,
   manager;
 
   static CatalogModePreference parse(String? raw) {
@@ -38,37 +42,27 @@ enum CatalogModePreference {
 
 enum ApiVerdict { normal, mismatch, tooOld, tooNew }
 
-/// Picks the working mode: the catalog as is when the API matches, source
-/// builds when it does not and the builder can run, the nearest catalog API
-/// when it cannot, and the apps manager when nothing else is left.
+/// Picks the working mode: the official catalog as is when the API matches,
+/// its nearest API when it does not, and the other sources alone when it
+/// serves nothing this firmware can load. Only the user sends the screen to
+/// the apps manager: the build server and all-the-plugins still have apps to
+/// offer when the official catalog has none.
 CatalogMode resolveCatalogMode({
   required ApiVerdict verdict,
   required bool hasNearestApi,
-  required bool builderAvailable,
   CatalogModePreference preference = CatalogModePreference.auto,
 }) {
   if (preference == CatalogModePreference.manager) {
     return CatalogMode.managerOnly;
   }
-  if (preference == CatalogModePreference.catalog) {
-    if (verdict == ApiVerdict.normal) return CatalogMode.normal;
-    return hasNearestApi ? CatalogMode.nearestApi : CatalogMode.managerOnly;
-  }
-  if (preference == CatalogModePreference.sourceBuild && builderAvailable) {
-    return CatalogMode.sourceBuild;
-  }
   switch (verdict) {
     case ApiVerdict.normal:
       return CatalogMode.normal;
     case ApiVerdict.mismatch:
-      if (builderAvailable) return CatalogMode.sourceBuild;
-      return hasNearestApi ? CatalogMode.nearestApi : CatalogMode.managerOnly;
+      return hasNearestApi ? CatalogMode.nearestApi : CatalogMode.extraSources;
     case ApiVerdict.tooNew:
-      return builderAvailable
-          ? CatalogMode.sourceBuild
-          : CatalogMode.managerOnly;
     case ApiVerdict.tooOld:
-      return CatalogMode.managerOnly;
+      return CatalogMode.extraSources;
   }
 }
 

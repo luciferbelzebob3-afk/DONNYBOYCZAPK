@@ -11,7 +11,6 @@ import '../../../services/settings/persist.dart';
 
 import '../../../components/codec/fap/api_version.dart';
 import '../../../components/path.dart';
-import '../../../services/assembler/controller.dart';
 import '../../../services/logging.dart';
 import 'catalog_api.dart';
 import 'catalog_mode.dart';
@@ -62,18 +61,13 @@ class CatalogContext {
   /// tell a dead catalog from a firmware the catalog cannot serve.
   bool get catalogOffline => _catalogOffline;
 
-  bool _builderAvailable = false;
-
   bool _modeResolving = false;
   bool get isResolving => _modeResolving;
   String? resolvedForDeviceId;
 
   bool get apiFallbackEnabled => mode.value == CatalogMode.nearestApi;
 
-  bool get sourceBuildEnabled => mode.value == CatalogMode.sourceBuild;
-
-  bool get ignoreSdkMismatch =>
-      apiFallbackEnabled || sourceBuildEnabled || api.unfiltered;
+  bool get ignoreSdkMismatch => apiFallbackEnabled || api.unfiltered;
 
   static const String _prefMode = 'apps_catalog_mode';
 
@@ -137,7 +131,13 @@ class CatalogContext {
       serverLatestSdk = latestSdk(targetSdks);
 
       if (offline) {
-        _useManagerOnly();
+        // The official catalog did not answer, which says nothing about the
+        // build server or all-the-plugins: the merged list goes on without it.
+        if (_preference == CatalogModePreference.manager) {
+          _useManagerOnly();
+        } else {
+          _useExtraSources();
+        }
         return;
       }
 
@@ -147,20 +147,9 @@ class CatalogContext {
       }
 
       final res = resolveCatalogApi(targetSdks, _deviceApi);
-      // Probing the build server costs a round trip, so it only runs when the
-      // answer can change the mode.
-      final needsBuilder =
-          res.verdict != ApiVerdict.normal ||
-          _preference == CatalogModePreference.sourceBuild;
-      final builderAvailable = needsBuilder
-          ? await AssemblerController.instance.builderAvailable()
-          : false;
-      if (token.isStale) return;
-      _builderAvailable = builderAvailable;
       final next = resolveCatalogMode(
         verdict: res.verdict,
         hasNearestApi: res.api != null,
-        builderAvailable: _builderAvailable,
         preference: _preference,
       );
       switch (next) {
@@ -168,8 +157,8 @@ class CatalogContext {
           _useCatalog(res.api ?? _deviceApi);
         case CatalogMode.nearestApi:
           _useNearestApi(res.api);
-        case CatalogMode.sourceBuild:
-          _useSourceBuild();
+        case CatalogMode.extraSources:
+          _useExtraSources();
         case CatalogMode.managerOnly:
           _useManagerOnly();
         case CatalogMode.resolving:
@@ -178,7 +167,7 @@ class CatalogContext {
       LogService.info(
         '[AppsBackend] mode=${mode.value.name} device=$_deviceApi '
         'server=$serverApi picked=${res.api} verdict=${res.verdict.name} '
-        'builder=$_builderAvailable pref=${_preference.name}',
+        'pref=${_preference.name}',
       );
     } catch (e) {
       // Without this the mode stayed at `resolving`, which it was set to above
@@ -227,12 +216,15 @@ class CatalogContext {
     mode.value = CatalogMode.normal;
   }
 
-  void _useSourceBuild() {
-    api.api = null;
-    api.target = null;
-    api.unfiltered = true;
+  /// The official catalog has nothing this firmware loads, so it is left out
+  /// of the merged list. The filters still describe the device, for the
+  /// update check of anything already installed from it.
+  void _useExtraSources() {
+    api.api = _deviceApi;
+    api.target = _deviceTarget;
+    api.unfiltered = false;
     _compatApi = null;
-    mode.value = CatalogMode.sourceBuild;
+    mode.value = CatalogMode.extraSources;
   }
 
   void _useNearestApi(String? nearestApi) {

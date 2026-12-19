@@ -488,14 +488,6 @@
   "@appsModeCatalogSubtitle": {
     "description": "Explanation of the Catalog only mode. \"API\" is the firmware app interface version."
   },
-  "appsModeSourceBuild": "Compiler depuis les sources",
-  "@appsModeSourceBuild": {
-    "description": "Catalog mode option: always compile apps for the connected firmware."
-  },
-  "appsModeSourceBuildSubtitle": "Compile toujours les applications pour ce firmware",
-  "@appsModeSourceBuildSubtitle": {
-    "description": "Explanation of the Build from source mode."
-  },
   "appsModeManager": "Gestionnaire d’applications uniquement",
   "@appsModeManager": {
     "description": "Catalog mode option: hide the catalog and only manage installed apps."
@@ -2258,9 +2250,9 @@
   "@catalogModeNormal": {
     "description": "Catalog mode: install prebuilt apps from the catalog."
   },
-  "catalogModeSourceBuild": "Compilé depuis les sources",
-  "@catalogModeSourceBuild": {
-    "description": "Catalog mode: compile apps for the connected firmware."
+  "catalogModeExtraSources": "Autres sources",
+  "@catalogModeExtraSources": {
+    "description": "Catalog mode: the official catalog has nothing for this firmware, so only the DONNY BOY build server and all-the-plugins are listed."
   },
   "catalogModeNearestApi": "API la plus proche",
   "@catalogModeNearestApi": {
@@ -2362,10 +2354,6 @@
   "@appNoDeveloperLinks": {
     "description": "Shown when the catalog entry carries no developer links."
   },
-  "catalogAssemblerTooltip": "Assembler",
-  "@catalogAssemblerTooltip": {
-    "description": "Tooltip of the button that opens the app build console."
-  },
   "catalogTitle": "Catalogue d’applications",
   "@catalogTitle": {
     "description": "Heading of the apps catalog screen."
@@ -2394,9 +2382,9 @@
   "@catalogBadgeNoDevice": {
     "description": "Explanation of the catalog mode badge when nothing is connected."
   },
-  "catalogBadgeSourceBuild": "Compilation depuis les sources : le catalogue n’a pas de build pour l’API du firmware {device}, les applications sont donc compilées depuis les sources",
-  "@catalogBadgeSourceBuild": {
-    "description": "Explanation of the catalog mode badge when apps are compiled locally or on the server.",
+  "catalogBadgeExtraSources": "Autres sources : le catalogue officiel n’a rien pour l’API du firmware {device}, la liste vient donc du serveur de build DONNY BOY et d’all-the-plugins",
+  "@catalogBadgeExtraSources": {
+    "description": "Explanation of the catalog mode badge when the official catalog has nothing for this firmware.",
     "placeholders": {
       "device": {
         "type": "String"
@@ -2660,6 +2648,8 @@
       }
     }
   },
+  "appsErrorNotOnBuildServer": "Le serveur de build DONNY BOY n’a pas de build de « {alias} »",
+  "appsErrorChecksum": "Le téléchargement de « {alias} » ne correspond pas à sa somme de contrôle",
   "appsErrorNoPackArchive": "Aucune archive de version pour le pack « {pack} »",
   "@appsErrorNoPackArchive": {
     "description": "Error shown when the plugin pack release has no downloadable archive.",

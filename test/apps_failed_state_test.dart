@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:protobuf/protobuf.dart' show GeneratedMessage;
 import 'package:qunleashed/pages/apps/data/atp/atp_source.dart';
 import 'package:qunleashed/pages/apps/data/binary_sources.dart';
+import 'package:qunleashed/pages/apps/data/donny_apps_source.dart';
 import 'package:qunleashed/pages/apps/data/catalog_api.dart';
 import 'package:qunleashed/pages/apps/data/catalog_context.dart';
 import 'package:qunleashed/pages/apps/data/install_engine.dart';
@@ -198,6 +199,7 @@ void main() {
           sources: AppSourceRegistry(
             catalog: CatalogBinarySource(api: api, catalog: catalog),
             atp: AtpBinarySource(AtpSource.instance),
+            donny: DonnyBinarySource(DonnyAppsSource()),
           ),
           onInstalled: ({
             required String alias,
@@ -206,6 +208,7 @@ void main() {
           }) async {},
         ),
         catalog: catalog,
+        donny: DonnyAppsSource(),
       );
     });
 

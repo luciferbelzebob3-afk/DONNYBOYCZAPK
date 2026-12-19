@@ -9,6 +9,7 @@ import 'catalog_api.dart';
 import 'catalog_context.dart';
 import 'catalog_mode.dart';
 import 'device_source.dart';
+import 'donny_apps_source.dart';
 import 'install_engine.dart';
 import 'manifest_registry.dart';
 import 'models/card.dart';
@@ -27,6 +28,7 @@ class AppsBackend {
   final FlipperClient client = FlipperOneClient().get();
   final AppsCatalogApi api = AppsCatalogApi();
   final AtpSource atp = AtpSource.instance;
+  final DonnyAppsSource donny = DonnyAppsSource();
 
   late final CatalogContext catalog = CatalogContext(client: client, api: api);
 
@@ -34,6 +36,7 @@ class AppsBackend {
   late final AppSourceRegistry sources = AppSourceRegistry(
     catalog: CatalogBinarySource(api: api, catalog: catalog),
     atp: AtpBinarySource(atp),
+    donny: DonnyBinarySource(donny),
   );
   late final InstallEngine engine = InstallEngine(
     client: client,
@@ -55,6 +58,7 @@ class AppsBackend {
     manifests: manifests,
     engine: engine,
     catalog: catalog,
+    donny: donny,
   );
 
   bool get isReady => client.isRpcReady;
@@ -77,7 +81,7 @@ class AppsBackend {
 
   Future<void> ensureIndex() async {
     atp.bindTarget(deviceTarget);
-    await atp.ensureLoaded();
+    await Future.wait([atp.ensureLoaded(), donny.ensureLoaded()]);
   }
 
   Future<void> loadPreference() => catalog.loadPreference();

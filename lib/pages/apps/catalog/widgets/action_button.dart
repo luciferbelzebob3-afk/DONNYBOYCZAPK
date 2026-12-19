@@ -7,8 +7,6 @@ import '../../../../components/progress_button.dart';
 import '../../actions.dart';
 import '../../data/catalog_state.dart';
 import '../../data/install_engine.dart';
-import '../../data/donny_release_index.dart';
-import '../../data/unified_catalog.dart';
 import '../../data/models/card.dart';
 import '../../data/models/category.dart';
 import '../../data/models/detail.dart';
@@ -83,15 +81,7 @@ class AppActionButton extends StatelessWidget {
           ),
         );
       case CatalogAppState.open:
-        return FutureBuilder<Map<String, dynamic>?>(
-          future: DonnyReleaseIndex.find(app.alias, engine.api.api, engine.api.target),
-          builder: (context, snapshot) {
-            final installed = engine.manifests.byAlias(app.alias);
-            final release = snapshot.data;
-            if (engine.isReady && installed != null && ((release != null && installed.versionUid != release['sha256']) || (release == null && UnifiedCatalog.identity(app.alias) != null && !installed.versionUid.startsWith('donny-build:')))) {
-              return _ActionRow(size: size, primary: _buildButton(label: 'Přeložit aplikaci', color: colors.accent, onTap: () => _install(context)));
-            }
-            return _ActionRow(
+        return _ActionRow(
           size: size,
           primary: _buildButton(
             label: l10n.appActionOpen,
@@ -102,8 +92,6 @@ class AppActionButton extends StatelessWidget {
             size: size,
             onTap: () => _confirmDelete(context),
           ),
-        );
-          },
         );
     }
   }
@@ -165,36 +153,16 @@ class AppActionButton extends StatelessWidget {
   }
 
   Future<void> _install(BuildContext context) async {
-    final translated = await DonnyReleaseIndex.find(app.alias, engine.api.api, engine.api.target) != null;
-    if (!context.mounted) return;
-    if (!translated && UnifiedCatalog.identity(app.alias) == null) {
-      final proceed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Originální aplikace'),
-          content: const Text('Překladový katalog zatím neobsahuje ověřený zdroj této aplikace. Nejde o zamítnutí licence. Můžeš zkusit obnovit katalog později, nebo nainstalovat kompatibilní originál.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Zrušit')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Instalovat')),
-          ],
-        ),
-      );
-      if (proceed != true || !context.mounted) return;
-    }
-    final ok = await engine.installOrUpdate(app, category: category, detail: detail, originalOnly: !translated && UnifiedCatalog.identity(app.alias) == null);
-    if (!ok && context.mounted && engine.takeLicenseDenied(app.alias)) {
-      final proceed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-        title: const Text('Překlad není povolen'),
-        content: const Text('Oprávnění k překladu nebylo ověřeno. Chceš nainstalovat kompatibilní originál z původního zdroje?'),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Zrušit')), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Instalovat originál'))],
-      ));
-      if (proceed != true || !context.mounted) return;
-      final original = await engine.installOrUpdate(app, category: category, detail: detail, originalOnly: true);
-      if (!original && context.mounted) context.showNotification('Kompatibilní originální FAP není dostupný.', type: QNotificationType.warning);
-      return;
-    }
+    final ok = await engine.installOrUpdate(
+      app,
+      category: category,
+      detail: detail,
+    );
     if (!ok && context.mounted) {
-      context.showNotification('Instalace se nezdařila. Kompatibilní FAP nemusí být dostupný.', type: QNotificationType.warning);
+      context.showNotification(
+        'Instalace se nezdařila. Kompatibilní FAP nemusí být dostupný.',
+        type: QNotificationType.warning,
+      );
     }
   }
 

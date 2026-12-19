@@ -9,10 +9,8 @@ import 'atp/atp_index.dart';
 import 'atp/atp_source.dart';
 import 'catalog_api.dart';
 import 'catalog_context.dart';
+import 'donny_apps_source.dart';
 import 'models/card.dart';
-import 'donny_release_index.dart';
-import 'unified_catalog.dart';
-import 'donny_build_client.dart';
 
 enum BinaryStage { queued, download, build }
 
@@ -32,8 +30,7 @@ abstract class AppBinarySource {
 }
 
 class CatalogBinarySource implements AppBinarySource {
-  CatalogBinarySource({required this.api, required this.catalog, this.originalOnly = false});
-  final bool originalOnly;
+  CatalogBinarySource({required this.api, required this.catalog});
 
   final AppsCatalogApi api;
   final CatalogContext catalog;
@@ -59,26 +56,6 @@ class CatalogBinarySource implements AppBinarySource {
     required BinaryProgress onProgress,
     required bool Function() isCancelled,
   }) async {
-    final translated = originalOnly ? null : await DonnyReleaseIndex.find(card.alias, api.api, api.target);
-    if (translated != null) {
-      final bytes = await AppHttp.getBytes(Uri.parse(translated['download_url'] as String),
-        onProgress: (received, total) {
-          if (total != null && total > 0) onProgress(BinaryStage.download, received / total);
-        });
-      if (sha256.convert(bytes).toString() != translated['sha256']) {
-        throw StateError('Kontrolni soucet DONNY BOY FAP nesouhlasi');
-      }
-      return bytes;
-    }
-    final identity = originalOnly ? null : UnifiedCatalog.identity(card.alias);
-    if (identity != null) {
-      return DonnyBuildClient.fetch(identity, api: api.api, target: api.target,
-        onBuild: () => onProgress(BinaryStage.build, 0),
-        isCancelled: isCancelled);
-    }
-    if (UnifiedCatalog.isServerOnly(card)) {
-      throw StateError('Kompatibilni originalni FAP neni dostupny');
-    }
     // Original compatible binary only; no source build fallback.
     void report(int received, int? total) {
       if (total == null || total <= 0) return;
@@ -175,13 +152,78 @@ class AtpBinarySource implements AppBinarySource {
   }
 }
 
+/// FAPs the DONNY BOY build server compiled, downloaded from its releases and
+/// checked against the SHA-256 its index published before they go anywhere
+/// near the Flipper.
+class DonnyBinarySource implements AppBinarySource {
+  DonnyBinarySource(this.source);
+
+  final DonnyAppsSource source;
+
+  @override
+  String buildApi(AppCard card, AppCurrentVersion version) =>
+      source.index?.api ?? version.currentBuild?.sdk?.api ?? '';
+
+  /// The icon travels inside the FAP, and the install engine reads it from
+  /// there once the bytes arrive.
+  @override
+  Future<String> iconBase64(AppCard card, AppCurrentVersion version) async =>
+      '';
+
+  @override
+  Future<List<int>> fetch(
+    AppCard card, {
+    required AppCurrentVersion version,
+    required BinaryProgress onProgress,
+    required bool Function() isCancelled,
+  }) async {
+    await source.ensureLoaded();
+    final entry = source.entryFor(card.alias);
+    if (entry == null) {
+      throw StateError(l10n.appsErrorNotOnBuildServer(card.alias));
+    }
+    final bytes = await AppHttp.getBytes(
+      Uri.parse(entry.downloadUrl),
+      onProgress: (received, total) {
+        final expected = total ?? entry.size;
+        if (expected == null || expected <= 0) return;
+        onProgress(BinaryStage.download, received / expected);
+      },
+    );
+    verifyDonnyFap(entry, bytes);
+    return bytes;
+  }
+}
+
+/// Throws unless [bytes] are exactly the FAP the build server published.
+void verifyDonnyFap(DonnyAppEntry entry, List<int> bytes) {
+  final size = entry.size;
+  if (size != null && bytes.length != size) {
+    throw StateError(
+      '${entry.appId}.fap is ${bytes.length} bytes, index says $size',
+    );
+  }
+  final actual = sha256.convert(bytes).toString();
+  if (actual != entry.sha256) {
+    throw StateError(l10n.appsErrorChecksum(entry.appId));
+  }
+}
+
 class AppSourceRegistry {
-  AppSourceRegistry({required this.catalog, required this.atp});
+  AppSourceRegistry({
+    required this.catalog,
+    required this.atp,
+    required this.donny,
+  });
 
   final CatalogBinarySource catalog;
   final AtpBinarySource atp;
+  final DonnyBinarySource donny;
 
-  AppBinarySource forCard(AppCard card) => card.isAtp ? atp : catalog;
+  AppBinarySource forCard(AppCard card) {
+    if (card.isDonny) return donny;
+    return card.isAtp ? atp : catalog;
+  }
 
   String? installDir(String alias) => atp.source.entryFor(alias)?.installDir;
 }

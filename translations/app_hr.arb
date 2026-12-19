@@ -488,14 +488,6 @@
   "@appsModeCatalogSubtitle": {
     "description": "Explanation of the Catalog only mode. \"API\" is the firmware app interface version."
   },
-  "appsModeSourceBuild": "Gradnja iz izvornog koda",
-  "@appsModeSourceBuild": {
-    "description": "Catalog mode option: always compile apps for the connected firmware."
-  },
-  "appsModeSourceBuildSubtitle": "Uvijek kompajlira aplikacije za ovaj firmver",
-  "@appsModeSourceBuildSubtitle": {
-    "description": "Explanation of the Build from source mode."
-  },
   "appsModeManager": "Samo upravitelj aplikacija",
   "@appsModeManager": {
     "description": "Catalog mode option: hide the catalog and only manage installed apps."
@@ -2258,9 +2250,9 @@
   "@catalogModeNormal": {
     "description": "Catalog mode: install prebuilt apps from the catalog."
   },
-  "catalogModeSourceBuild": "Izgrađeno iz izvornog koda",
-  "@catalogModeSourceBuild": {
-    "description": "Catalog mode: compile apps for the connected firmware."
+  "catalogModeExtraSources": "Drugi izvori",
+  "@catalogModeExtraSources": {
+    "description": "Catalog mode: the official catalog has nothing for this firmware, so only the DONNY BOY build server and all-the-plugins are listed."
   },
   "catalogModeNearestApi": "Najbliži API",
   "@catalogModeNearestApi": {
@@ -2362,10 +2354,6 @@
   "@appNoDeveloperLinks": {
     "description": "Shown when the catalog entry carries no developer links."
   },
-  "catalogAssemblerTooltip": "Assembler",
-  "@catalogAssemblerTooltip": {
-    "description": "Tooltip of the button that opens the app build console."
-  },
   "catalogTitle": "Katalog aplikacija",
   "@catalogTitle": {
     "description": "Heading of the apps catalog screen."
@@ -2394,9 +2382,9 @@
   "@catalogBadgeNoDevice": {
     "description": "Explanation of the catalog mode badge when nothing is connected."
   },
-  "catalogBadgeSourceBuild": "Gradnja iz izvornog koda: katalog nema buildove za API firmvera {device}, pa se aplikacije kompajliraju iz izvornog koda",
-  "@catalogBadgeSourceBuild": {
-    "description": "Explanation of the catalog mode badge when apps are compiled locally or on the server.",
+  "catalogBadgeExtraSources": "Drugi izvori: službeni katalog nema ništa za API firmvera {device}, pa popis dolazi s DONNY BOY build poslužitelja i iz all-the-plugins",
+  "@catalogBadgeExtraSources": {
+    "description": "Explanation of the catalog mode badge when the official catalog has nothing for this firmware.",
     "placeholders": {
       "device": {
         "type": "String"
@@ -2660,6 +2648,8 @@
       }
     }
   },
+  "appsErrorNotOnBuildServer": "DONNY BOY build poslužitelj nema build aplikacije \"{alias}\"",
+  "appsErrorChecksum": "Preuzimanje \"{alias}\" ne odgovara kontrolnom zbroju",
   "appsErrorNoPackArchive": "Nema arhive izdanja za paket \"{pack}\"",
   "@appsErrorNoPackArchive": {
     "description": "Error shown when the plugin pack release has no downloadable archive.",

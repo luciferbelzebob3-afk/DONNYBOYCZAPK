@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../services/guarded.dart';
 import '../../../services/localization/l10n.dart';
-import '../../../components/icon.dart';
 import 'widgets/mode_badge.dart';
 import 'widgets/states.dart';
 import '../../../components/navigation.dart';
 import '../../../theme/theme.dart';
-import '../../../services/assembler/controller.dart';
 import '../../../components/notification.dart';
 import '../data/apps_backend.dart';
 import '../manager/install_page.dart';
@@ -136,10 +134,6 @@ class _CatalogViewState extends State<CatalogView> {
     }
   }
 
-  void _openAssembler() {
-    openRoute(context, AppRoute.assemblerConsole);
-  }
-
   // The detail page fetches the app in initState, so a second tap is a second
   // request as well as a second page. Found by the push-site census rather
   // than by the audit in #244, which did not reach this file.
@@ -172,19 +166,6 @@ class _CatalogViewState extends State<CatalogView> {
         return Scaffold(
           backgroundColor: colors.background,
           body: SafeArea(child: _buildForMode(context)),
-          floatingActionButton: _showsBuilder
-              ? FloatingActionButton(
-                  backgroundColor: colors.accent,
-                  foregroundColor: colors.onAccent,
-                  tooltip: context.l10n.catalogAssemblerTooltip,
-                  onPressed: _openAssembler,
-                  child: QIcon(
-                    asset: 'assets/ic/fileformat/settings.svg',
-                    color: colors.onAccent,
-                    size: 24,
-                  ),
-                )
-              : null,
         );
       },
     );
@@ -192,12 +173,6 @@ class _CatalogViewState extends State<CatalogView> {
 
   bool get _showsCatalog =>
       AppsCatalogController.showsCatalog(_ctrl.mode.value);
-
-  /// The assembler console only has something to show while the catalog builds
-  /// apps from source, so the button follows the mode, not the platform alone.
-  bool get _showsBuilder =>
-      _ctrl.mode.value == CatalogMode.sourceBuild &&
-      AssemblerController.isSupported;
 
   void _syncMode() {
     if (_ctrl.mode.value != CatalogMode.managerOnly) {
@@ -242,7 +217,7 @@ class _CatalogViewState extends State<CatalogView> {
       // a failed category load reached the zone as `[uncaught]`. #23
       onRefresh: () => guarded('[AppsCatalog] pull to refresh', () async {
         await _ctrl.loadCategories();
-        await _ctrl.refresh();
+        await _ctrl.reload();
       }),
       child: CustomScrollView(
         controller: _scroll,

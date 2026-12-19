@@ -8,6 +8,8 @@ import 'catalog_context.dart';
 import 'catalog_api.dart';
 import 'catalog_mode.dart';
 import 'catalog_state.dart';
+import 'categories.dart';
+import 'donny_apps_source.dart';
 import 'install_engine.dart';
 import 'manifest_registry.dart';
 import 'models/card.dart';
@@ -43,6 +45,7 @@ class UpdateRegistry extends ChangeNotifier {
     required this.manifests,
     required this.engine,
     required this.catalog,
+    required this.donny,
   }) {
     manifests.addListener(_recompute);
     engine.addListener(_onEngineChanged);
@@ -53,6 +56,7 @@ class UpdateRegistry extends ChangeNotifier {
   final ManifestRegistry manifests;
   final InstallEngine engine;
   final CatalogContext catalog;
+  final DonnyAppsSource donny;
 
   final Map<String, AppCard> _cardsByUid = {};
 
@@ -128,8 +132,15 @@ class UpdateRegistry extends ChangeNotifier {
       }
 
       final catalogUids = installed.keys
-          .where((uid) => !uid.startsWith(kAtpUidPrefix))
+          .where(
+            (uid) =>
+                !uid.startsWith(kAtpUidPrefix) &&
+                !uid.startsWith(kDonnyUidPrefix),
+          )
           .toList();
+      if (installed.keys.any((uid) => uid.startsWith(kDonnyUidPrefix))) {
+        await donny.ensureLoaded();
+      }
       final cards = catalogUids.isEmpty
           ? const <AppCard>[]
           : await api.fetchAppsByUids(catalogUids);
@@ -139,7 +150,8 @@ class UpdateRegistry extends ChangeNotifier {
         ..addEntries(
           cards.where((c) => c.id.isNotEmpty).map((c) => MapEntry(c.id, c)),
         )
-        ..addEntries(_atpCards(installed.keys));
+        ..addEntries(_atpCards(installed.keys))
+        ..addEntries(_donnyCards(installed.keys));
       _rebuild(installed);
       _loaded = true;
       final withVer = installed.values
@@ -192,6 +204,23 @@ class UpdateRegistry extends ChangeNotifier {
       final entry = source.entryFor(uid.substring(kAtpUidPrefix.length));
       if (entry == null) continue;
       yield MapEntry(uid, AppCard.fromAtp(entry, api: api));
+    }
+  }
+
+  Iterable<MapEntry<String, AppCard>> _donnyCards(Iterable<String> uids) sync* {
+    final api = donny.index?.api ?? '';
+    for (final uid in uids) {
+      if (!uid.startsWith(kDonnyUidPrefix)) continue;
+      final entry = donny.entryFor(uid.substring(kDonnyUidPrefix.length));
+      if (entry == null) continue;
+      yield MapEntry(
+        uid,
+        AppCard.fromDonny(
+          entry,
+          api: api,
+          categoryId: CategoryRegistry.instance.idForKey(entry.category),
+        ),
+      );
     }
   }
 

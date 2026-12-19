@@ -1,6 +1,10 @@
 import '../atp/atp_index.dart';
+import '../donny_apps_source.dart';
 
 const String kAtpUidPrefix = 'atp:';
+
+/// Apps compiled by the DONNY BOY build server.
+const String kDonnyUidPrefix = 'donny:';
 
 class AppSdk {
   final String id;
@@ -104,11 +108,15 @@ class AppCard {
     this.atp,
   });
 
-  factory AppCard.fromAtp(AtpEntry entry, {required String api}) {
+  factory AppCard.fromAtp(
+    AtpEntry entry, {
+    required String api,
+    String categoryId = '',
+  }) {
     return AppCard(
       id: '$kAtpUidPrefix${entry.appId}',
       alias: entry.appId,
-      categoryId: '',
+      categoryId: categoryId,
       author: '',
       createdAt: 0,
       updatedAt: 0,
@@ -134,7 +142,47 @@ class AppCard {
     );
   }
 
+  /// A card for an app the DONNY BOY build server compiled against [api].
+  ///
+  /// The version id is the SHA-256 of the FAP, so a rebuild with any change
+  /// in it reads as an update and an identical one does not.
+  factory AppCard.fromDonny(
+    DonnyAppEntry entry, {
+    required String api,
+    required String categoryId,
+  }) {
+    final updated = entry.updatedAt ?? 0;
+    return AppCard(
+      id: '$kDonnyUidPrefix${entry.appId}',
+      alias: entry.appId,
+      categoryId: categoryId,
+      author: entry.author,
+      createdAt: updated,
+      updatedAt: updated,
+      currentVersion: AppCurrentVersion(
+        id: entry.sha256,
+        name: entry.displayName,
+        version: entry.version,
+        shortDescription: entry.description,
+        iconUri: '',
+        screenshots: const [],
+        currentBuild: AppBuild(
+          id: entry.sha256,
+          sdk: AppSdk(
+            id: api,
+            name: api,
+            target: '',
+            api: api,
+            isLatestRelease: false,
+          ),
+        ),
+      ),
+    );
+  }
+
   bool get isAtp => id.startsWith(kAtpUidPrefix);
+
+  bool get isDonny => id.startsWith(kDonnyUidPrefix);
 
   factory AppCard.fromJson(Map<String, dynamic> json) {
     return AppCard(

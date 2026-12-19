@@ -20,7 +20,6 @@ class _AppsSettingsPageState extends State<AppsSettingsPage> {
   static String _title(L10n s, CatalogModePreference value) => switch (value) {
     CatalogModePreference.auto => s.appsModeAuto,
     CatalogModePreference.catalog => s.appsModeCatalog,
-    CatalogModePreference.sourceBuild => s.appsModeSourceBuild,
     CatalogModePreference.manager => s.appsModeManager,
   };
 
@@ -28,7 +27,6 @@ class _AppsSettingsPageState extends State<AppsSettingsPage> {
       switch (value) {
         CatalogModePreference.auto => s.appsModeAutoSubtitle,
         CatalogModePreference.catalog => s.appsModeCatalogSubtitle,
-        CatalogModePreference.sourceBuild => s.appsModeSourceBuildSubtitle,
         CatalogModePreference.manager => s.appsModeManagerSubtitle,
       };
 

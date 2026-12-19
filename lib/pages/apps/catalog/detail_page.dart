@@ -13,7 +13,6 @@ import '../../../components/changelog_renderer.dart';
 import '../../../components/open_url.dart';
 import '../data/models/category.dart';
 import '../data/models/detail.dart';
-import '../data/unified_catalog.dart';
 import 'controller.dart';
 import 'widgets/action_button.dart';
 import 'widgets/card.dart';
@@ -72,7 +71,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
       _error = null;
     });
     try {
-      final d = await UnifiedCatalog.detail(_ctrl.api, widget.alias);
+      final d = await _ctrl.fetchDetail(widget.alias);
       if (!mounted) return;
       setState(() {
         _detail = d;

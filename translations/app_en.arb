@@ -611,15 +611,7 @@
     "description": "Explanation of the Catalog only mode. \"API\" is the firmware app interface version."
   },
 
-  "appsModeSourceBuild": "Build from source",
-  "@appsModeSourceBuild": {
-    "description": "Catalog mode option: always compile apps for the connected firmware."
-  },
 
-  "appsModeSourceBuildSubtitle": "Always compile apps for this firmware",
-  "@appsModeSourceBuildSubtitle": {
-    "description": "Explanation of the Build from source mode."
-  },
 
   "appsModeManager": "Apps manager only",
   "@appsModeManager": {
@@ -2787,9 +2779,9 @@
     "description": "Catalog mode: install prebuilt apps from the catalog."
   },
 
-  "catalogModeSourceBuild": "Built from source",
-  "@catalogModeSourceBuild": {
-    "description": "Catalog mode: compile apps for the connected firmware."
+  "catalogModeExtraSources": "Other sources",
+  "@catalogModeExtraSources": {
+    "description": "Catalog mode: the official catalog has nothing for this firmware, so only the DONNY BOY build server and all-the-plugins are listed."
   },
 
   "catalogModeNearestApi": "Nearest API",
@@ -2917,10 +2909,6 @@
     "description": "Shown when the catalog entry carries no developer links."
   },
 
-  "catalogAssemblerTooltip": "Assembler",
-  "@catalogAssemblerTooltip": {
-    "description": "Tooltip of the button that opens the app build console."
-  },
 
   "catalogTitle": "Apps catalog",
   "@catalogTitle": {
@@ -2957,9 +2945,9 @@
     "description": "Explanation of the catalog mode badge when nothing is connected."
   },
 
-  "catalogBadgeSourceBuild": "Source builds: the catalog has no builds for firmware API {device}, so apps are compiled from source for it",
-  "@catalogBadgeSourceBuild": {
-    "description": "Explanation of the catalog mode badge when apps are compiled locally or on the server.",
+  "catalogBadgeExtraSources": "Other sources: the official catalog has nothing for firmware API {device}, so the list comes from the DONNY BOY build server and all-the-plugins",
+  "@catalogBadgeExtraSources": {
+    "description": "Explanation of the catalog mode badge when the official catalog has nothing for this firmware.",
     "placeholders": {
       "device": {
         "type": "String"
@@ -3262,6 +3250,26 @@
   "appsErrorNotInPack": "The all-the-plugins release has no build of \"{alias}\" for this firmware",
   "@appsErrorNotInPack": {
     "description": "Error shown when the plugin pack lacks the requested app.",
+    "placeholders": {
+      "alias": {
+        "type": "String"
+      }
+    }
+  },
+
+  "appsErrorNotOnBuildServer": "The DONNY BOY build server has no build of \"{alias}\"",
+  "@appsErrorNotOnBuildServer": {
+    "description": "Error shown when the DONNY BOY build server no longer lists the requested app.",
+    "placeholders": {
+      "alias": {
+        "type": "String"
+      }
+    }
+  },
+
+  "appsErrorChecksum": "The download of \"{alias}\" does not match its checksum",
+  "@appsErrorChecksum": {
+    "description": "Error shown when a downloaded app does not match the SHA-256 the build server published.",
     "placeholders": {
       "alias": {
         "type": "String"

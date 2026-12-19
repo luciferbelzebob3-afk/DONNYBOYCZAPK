@@ -3,6 +3,106 @@ import 'directory.dart';
 
 enum InstallAction { noUpdate, install, update }
 
+const String kDonnyBoyShortName = 'donnyboy';
+
+String? _firstInfo(Map<String, String> info, List<String> keys) {
+  for (final key in keys) {
+    final value = info[key]?.trim();
+    if (value != null && value.isNotEmpty) return value;
+  }
+  return null;
+}
+
+/// Whether the Flipper runs DONNY BOY CZ, read from the origin the firmware
+/// reports about itself: `FIRMWARE_ORIGIN = "DONNY BOY"` in its fbt_options
+/// and the DONNYBOYCZ repository as its git origin. Either one is enough, so
+/// a build that kept the Unleashed fork name still counts by its repository.
+bool isDonnyBoyFirmware(Map<String, String> deviceInfo) {
+  final fork = _firstInfo(deviceInfo, const [
+    'devinfo_firmware.origin.fork',
+    'firmware.origin.fork',
+    'firmware_origin_fork',
+    'origin.fork',
+    'origin_fork',
+  ])?.toLowerCase();
+  final git = _firstInfo(deviceInfo, const [
+    'devinfo_firmware.origin.git',
+    'firmware.origin.git',
+    'firmware_origin_git',
+    'origin.git',
+    'origin_git',
+  ])?.toLowerCase();
+  return (fork != null && fork.contains('donny')) ||
+      (git != null && git.contains('donnyboycz'));
+}
+
+/// The installed DONNY BOY CZ version, or null when the Flipper runs some
+/// other firmware or reports no version that can be read.
+DonnyBoyVersion? installedDonnyBoyVersion({
+  required String? deviceVersion,
+  required Map<String, String> deviceInfo,
+}) {
+  if (!isDonnyBoyFirmware(deviceInfo)) return null;
+  return parseDonnyBoyVersion(
+        _firstInfo(deviceInfo, const [
+          'devinfo_firmware.version',
+          'firmware.version',
+          'firmware_version',
+        ]),
+      ) ??
+      parseDonnyBoyVersion(deviceVersion);
+}
+
+/// Reads `1.0.7`, `v1.0.7` or `1.0.8a` out of a release tag or out of what
+/// the Flipper reports, which over BLE is a line with the commit and build
+/// date around the version.
+DonnyBoyVersion? parseDonnyBoyVersion(String? raw) {
+  if (raw == null) return null;
+  final match = RegExp(
+    r'(?:^|[\sv])(\d+)\.(\d+)\.(\d+)([a-z]?)(?=$|[\s+-])',
+    caseSensitive: false,
+  ).firstMatch(raw.trim());
+  if (match == null) return null;
+  return DonnyBoyVersion(
+    int.parse(match.group(1)!),
+    int.parse(match.group(2)!),
+    int.parse(match.group(3)!),
+    preRelease: match.group(4)!.isNotEmpty,
+  );
+}
+
+class DonnyBoyVersion implements Comparable<DonnyBoyVersion> {
+  const DonnyBoyVersion(
+    this.major,
+    this.minor,
+    this.patch, {
+    this.preRelease = false,
+  });
+
+  final int major;
+  final int minor;
+  final int patch;
+
+  /// A development build, `1.0.8a`, comes before the `1.0.8` release.
+  final bool preRelease;
+
+  @override
+  int compareTo(DonnyBoyVersion other) {
+    for (final (a, b) in [
+      (major, other.major),
+      (minor, other.minor),
+      (patch, other.patch),
+    ]) {
+      if (a != b) return a.compareTo(b);
+    }
+    if (preRelease == other.preRelease) return 0;
+    return preRelease ? -1 : 1;
+  }
+
+  @override
+  String toString() => '$major.$minor.$patch${preRelease ? 'a' : ''}';
+}
+
 class FirmwareMatcher {
   const FirmwareMatcher({
     required this.entry,
@@ -21,6 +121,7 @@ class FirmwareMatcher {
   final UnleashedVariant selectedVariant;
 
   InstallAction resolve() {
+    if (entry.shortName == kDonnyBoyShortName) return _resolveDonnyBoy();
     final latest = _buildSelectedFirmware();
     final installed = _parseInstalledFirmware();
     if (latest == null || installed == null) return InstallAction.install;
@@ -36,6 +137,28 @@ class FirmwareMatcher {
     return _isIncrementalUpdate(installed.version, latest.version)
         ? InstallAction.update
         : InstallAction.install;
+  }
+
+  /// DONNY BOY CZ is told apart from the Unleashed it is built on by the
+  /// origin it reports, and its releases are plain `1.0.7` versions tagged
+  /// `v1.0.7` on GitHub. Before this the installed DONNY BOY was parsed as
+  /// some other firmware, the types never matched, and every connection
+  /// offered to install DONNY BOY onto a Flipper that already ran it.
+  ///
+  /// Not DONNY BOY at all: install. Older than the selected release: update.
+  /// The same or newer - a development build ahead of the stable channel -
+  /// nothing to offer.
+  InstallAction _resolveDonnyBoy() {
+    final installed = installedDonnyBoyVersion(
+      deviceVersion: deviceVersion,
+      deviceInfo: deviceInfo,
+    );
+    if (installed == null) return InstallAction.install;
+    final latest = parseDonnyBoyVersion(latestVersion);
+    if (latest == null) return InstallAction.noUpdate;
+    return latest.compareTo(installed) > 0
+        ? InstallAction.update
+        : InstallAction.noUpdate;
   }
 
   _SelectedFirmware? _buildSelectedFirmware() {
@@ -76,6 +199,13 @@ class FirmwareMatcher {
       'branch_name',
     ]);
 
+    if (isDonnyBoyFirmware(deviceInfo)) {
+      return _InstalledFirmware(
+        type: kDonnyBoyShortName,
+        channel: FirmwareChannel.release,
+        version: raw,
+      );
+    }
     if (_looksLikeUnleashed(raw, originFork)) {
       return _parseInstalledUnleashed(raw, branchName);
     }

@@ -9,6 +9,42 @@ import 'models/category.dart';
 const String kCategoriesAsset = 'assets/atp/categories.json';
 const String kCategoryIconFolder = 'assets/ic/appcat';
 
+/// The bundled categories by their icon key, which is also the key the DONNY
+/// BOY build server files apps under. Kept in step with [kCategoriesAsset] by
+/// `test/apps_merged_catalog_test.dart`.
+const Map<String, String> kCategoryIdsByKey = {
+  'subghz': '64971d0f6617ba37a4bc79b3',
+  'rfid': '64971d10577d519190ede5c2',
+  'nfc': '64971d10be1a76c06747de26',
+  'infrared': '64971d106617ba37a4bc79b6',
+  'gpio': '64971d106617ba37a4bc79b9',
+  'ibutton': '64971d11be1a76c06747de29',
+  'usb': '64971d11be1a76c06747de2c',
+  'games': '64971d11be1a76c06747de2f',
+  'media': '64971d116617ba37a4bc79bc',
+  'tools': '64971d11577d519190ede5c5',
+  'bluetooth': '64a69817effe1f448a4053b4',
+};
+
+/// Reads a category as the sources spell it - `Sub-GHz`, `subghz`, `GPIO`,
+/// an all-the-plugins folder such as `Tools` - into a key of
+/// [kCategoryIdsByKey]. Anything it does not know is a tool, which is where
+/// the firmware's own launcher puts it too.
+String categoryKeyFor(String raw) {
+  final key = raw.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  if (kCategoryIdsByKey.containsKey(key)) return key;
+  return switch (key) {
+    'subghzapps' || 'radio' || 'subg' => 'subghz',
+    'ir' => 'infrared',
+    'ble' || 'bt' => 'bluetooth',
+    'game' => 'games',
+    'music' || 'sound' => 'media',
+    'badusb' || 'hid' => 'usb',
+    'rfid125' || 'lfrfid' => 'rfid',
+    _ => 'tools',
+  };
+}
+
 class CategoryRegistry {
   CategoryRegistry._();
 
@@ -53,6 +89,9 @@ class CategoryRegistry {
     }
     return _all;
   }
+
+  /// The category id for a source's category name or key.
+  String idForKey(String raw) => kCategoryIdsByKey[categoryKeyFor(raw)]!;
 
   /// Resolves a category name by id, going to the catalog only when the id is
   /// not in the list already loaded.

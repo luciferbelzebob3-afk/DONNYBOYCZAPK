@@ -9,7 +9,10 @@ import '../data/catalog_api.dart';
 import '../data/catalog_mode.dart';
 import '../data/categories.dart';
 import '../data/catalog_state.dart';
-import '../data/catalog_feed.dart';
+import '../data/donny_apps_source.dart';
+import '../data/merged_catalog.dart';
+import '../data/models/detail.dart';
+import '../../../services/logging.dart';
 import '../data/install_engine.dart';
 import '../data/manifest_registry.dart';
 import '../data/models/card.dart';
@@ -39,10 +42,14 @@ class AppsCatalogController extends ChangeNotifier {
   InstallEngine get engine => _backend.engine;
   ManifestRegistry get manifests => _backend.manifests;
 
-  late final CatalogFeed _catalogFeed = CatalogFeed(api);
+  /// The whole official catalog for this firmware, loaded once per mode and
+  /// filtered here. The merged list cannot be paged by the server: the other
+  /// two sources are not on it.
+  List<AppCard>? _officialCards;
 
-  final List<AppCard> _catalogCards = [];
-  final Set<String> _catalogAliases = {};
+  /// Every app of the merged catalog by alias, before the category and search
+  /// filters - so a detail page can find a card the filters hide.
+  final Map<String, AppCard> _merged = {};
 
   List<AppCategory> _categories = const [];
   List<AppCategory> get categories => _categories;
@@ -104,7 +111,11 @@ class AppsCatalogController extends ChangeNotifier {
   static bool showsCatalog(CatalogMode mode) =>
       mode == CatalogMode.normal ||
       mode == CatalogMode.nearestApi ||
-      mode == CatalogMode.sourceBuild;
+      mode == CatalogMode.extraSources;
+
+  /// Whether the official catalog takes part in the merged list.
+  static bool usesOfficial(CatalogMode mode) =>
+      mode == CatalogMode.normal || mode == CatalogMode.nearestApi;
 
   Future<void> _maybeLoad() async {
     if (!showsCatalog(_backend.mode.value)) return;
@@ -113,6 +124,7 @@ class AppsCatalogController extends ChangeNotifier {
   }
 
   void _onModeChanged() {
+    _officialCards = null;
     unawaited(guarded('[AppsCatalog] refresh on mode change', refresh));
     if (showsCatalog(_backend.mode.value)) {
       unawaited(guarded('[AppsCatalog] load on mode change', _maybeLoad));
@@ -125,9 +137,10 @@ class AppsCatalogController extends ChangeNotifier {
     notifyListeners();
     try {
       _categories = await CategoryRegistry.instance.refreshFromCatalog(api);
-      _lastError = null;
     } catch (e) {
-      _lastError = e;
+      // The bundled list stands in, and it is the list every source files
+      // its apps under anyway.
+      LogService.warn('[AppsCatalog] categories from catalog failed: $e');
     } finally {
       _categoriesLoading = false;
       notifyListeners();
@@ -153,64 +166,158 @@ class AppsCatalogController extends ChangeNotifier {
     refresh();
   }
 
-  static const Duration _loadErrorCooldown = Duration(seconds: 3);
-  final Stopwatch _sinceLoadError = Stopwatch();
-
-  Future<void> refresh() async {
-    _catalogCards.clear();
-    _catalogAliases.clear();
-    _reachedEnd = false;
-    _lastError = null;
-    _catalogFeed.reset();
-    _sinceLoadError
-      ..stop()
-      ..reset();
-    _rebuild();
-    notifyListeners();
-    await loadMore();
+  /// Reloads every source, which is what the pull-to-refresh asks for.
+  Future<void> reload() async {
+    _officialCards = null;
+    await refresh();
   }
 
-  Future<void> loadMore() async {
-    if (_appsLoading || _reachedEnd) return;
-    if (_sinceLoadError.isRunning &&
-        _sinceLoadError.elapsed < _loadErrorCooldown) {
+  /// Rebuilds the list for the current category, sort and search. The
+  /// sources are fetched only when nothing is loaded yet.
+  Future<void> refresh() async {
+    if (_appsLoading) {
+      _refreshAgain = true;
       return;
     }
     _appsLoading = true;
+    _lastError = null;
     notifyListeners();
     try {
-      final items = await _catalogFeed.next(
-        limit: pageSize,
-        sort: _sort,
-        category: _currentCategory,
-        query: _query,
-      );
-      for (final card in items) {
-        if (!_catalogAliases.add(card.alias)) continue;
-        _catalogCards.add(card);
+      final mode = _backend.mode.value;
+      Object? officialError;
+      if (usesOfficial(mode) && _officialCards == null) {
+        try {
+          _officialCards = await _loadOfficial();
+        } catch (e) {
+          // The other two sources still have apps; the error is kept for the
+          // screen only when nothing at all could be listed.
+          officialError = e;
+          LogService.warn('[AppsCatalog] official catalog failed: $e');
+        }
       }
-      if (!_catalogFeed.hasMore) _reachedEnd = true;
-      IconResolver.instance.warmFromCatalog(items);
-      _rebuild();
-      _lastError = null;
-      _sinceLoadError
-        ..stop()
-        ..reset();
+      await _backend.ensureIndex();
+      final cards = mergeCatalogSources(
+        official: usesOfficial(mode) ? _officialCards ?? const [] : const [],
+        donny: _donnyCards(),
+        atp: _atpCards(),
+        preferOfficial: mode == CatalogMode.normal,
+      );
+      _merged
+        ..clear()
+        ..addEntries(cards.map((c) => MapEntry(c.alias, c)));
+      IconResolver.instance.warmFromCatalog(cards);
+      _apps
+        ..clear()
+        ..addAll(
+          sortAppCards(
+            filterCatalog(
+              cards,
+              categoryId: _currentCategory?.id,
+              query: _query,
+            ),
+            _sort,
+          ),
+        );
+      if (cards.isEmpty) {
+        _lastError =
+            officialError ??
+            (_backend.donny.failed || _backend.atp.failed
+                ? StateError('No catalog source answered')
+                : null);
+      }
     } catch (e) {
       _lastError = e;
-      _sinceLoadError
-        ..reset()
-        ..start();
     } finally {
+      _reachedEnd = true;
       _appsLoading = false;
       notifyListeners();
     }
+    if (_refreshAgain) {
+      _refreshAgain = false;
+      await refresh();
+    }
   }
 
-  void _rebuild() {
-    _apps
-      ..clear()
-      ..addAll(sortAppCards(_catalogCards, _sort));
+  bool _refreshAgain = false;
+
+  /// Kept for the grid's scroll listener: the merged list arrives whole.
+  Future<void> loadMore() async {}
+
+  Future<List<AppCard>> _loadOfficial() async {
+    const pageSize = 500;
+    final out = <AppCard>[];
+    final seen = <String>{};
+    for (var offset = 0; offset < 20 * pageSize;) {
+      final page = await api.fetchApps(
+        offset: offset,
+        limit: pageSize,
+        sortBy: AppsSort.newUpdates,
+      );
+      for (final card in page.items) {
+        if (card.alias.isNotEmpty && seen.add(card.alias)) out.add(card);
+      }
+      if (!page.hasMore || page.items.isEmpty) break;
+      offset = page.nextOffset;
+    }
+    return out;
+  }
+
+  List<AppCard> _donnyCards() {
+    final index = _backend.donny.index;
+    if (index == null ||
+        !index.servesDevice(
+          deviceApi: _backend.deviceApi,
+          deviceTarget: _backend.deviceTarget,
+        )) {
+      return const [];
+    }
+    return [
+      for (final entry in index.entries)
+        AppCard.fromDonny(
+          entry,
+          api: index.api,
+          categoryId: CategoryRegistry.instance.idForKey(entry.category),
+        ),
+    ];
+  }
+
+  List<AppCard> _atpCards() {
+    final block = _backend.atp.block;
+    if (block == null ||
+        !apiServesDevice(built: block.api, deviceApi: _backend.deviceApi)) {
+      return const [];
+    }
+    return [
+      for (final entry in block.entries)
+        AppCard.fromAtp(
+          entry,
+          api: block.api,
+          categoryId: CategoryRegistry.instance.idForKey(entry.folder),
+        ),
+    ];
+  }
+
+  /// The card for [alias] in the merged list, if it is there.
+  AppCard? cardFor(String alias) => _merged[alias];
+
+  /// The detail of [alias]: from the official catalog for its own apps, made
+  /// up from the card for the two sources that have no detail endpoint.
+  Future<AppDetail> fetchDetail(String alias) async {
+    final card = _merged[alias];
+    if (card == null || (!card.isDonny && !card.isAtp)) {
+      return api.fetchApp(alias);
+    }
+    final repository = _backend.donny.entryFor(alias)?.repository ?? '';
+    return AppDetail(
+      card: card,
+      description: '',
+      changelog: '',
+      links: card.isDonny && repository.isNotEmpty
+          ? AppLinks(
+              sourceCode: AppSourceCode(uri: 'https://github.com/$repository'),
+            )
+          : null,
+    );
   }
 
   @override

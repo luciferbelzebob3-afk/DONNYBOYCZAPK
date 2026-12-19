@@ -1,13 +1,10 @@
-# DonnyBoy 1.0.2 – Českej Flipper dostává novej level!
+# DonnyBoy 1.0.3 – Velkej katalog aplikací
 
-- Černobílej animovanej DonnyBoy na hlavní obrazovce.
-- Vlastní automatickej překlad aplikací: vybereš aplikaci v katalogu, klikneš na instalaci a pokud česká verze ještě není připravená, požadavek putuje na náš překladovej a build server. Ten zpracuje dostupnej zdrojovej kód, přeloží rozhraní do češtiny a sestaví FAP pro DONNY BOY CZ. Po schválení a zveřejnění kompatibilního balíčku ho aplikace stáhne a nainstaluje přímo do připojenýho Flipperu. Měj proto trochu strpení – za jedním kliknutím se může skrývat komplet překlad a kompilace.
-- Katalog už není jenom oficiální nabídka Flipperu: přidali jsme několik komunitních katalogů, repozitářů a dalších zdrojů neoficiálních aplikací. Všechno pěkně na jednom místě.
-- Aplikace z jinejch firmwarů? Náš build server má pravidla pro portování vybraných aplikací a úpravu jejich zdrojáku pro DONNY BOY CZ. Ne každá aplikace půjde převést, ale cílem je rozšířit nabídku i o původně nekompatibilní kousky.
-- Pokud licenci pro českou verzi nelze schválit, aplikace má nabídnout kompatibilní originál, pokud je dostupnej.
+- Aplikace konečně pozná, jakou verzi DONNY BOY máš ve Flipperu. Starší verze? Nabídne aktualizaci. Máš aktuální? Dá ti pokoj. Flipper bez DONNY BOY dostane nabídku instalace.
+- Jeden velkej katalog aplikací roztříděnej podle kategorií. Spojuje oficiální katalog Flipperu, all-the-plugins a náš build server DONNY BOY.
+- Náš build server bere aplikace z několika kompatibilních zdrojů a kompiluje je beze změn přímo proti SDK DONNY BOY CZ. Do katalogu jde jen to, co má licenci povolující šíření a co se pro náš firmware opravdu sestaví. Teď je to 942 aplikací a seznam se každou noc sám aktualizuje.
+- Instalace jedním klepnutím: aplikace se stáhne z build serveru, ověří se kontrolní součet a rovnou se nahraje do Flipperu.
+- Překlad cizích aplikací jsme zrušili. Nemáme na úpravy cizích aplikací licence, takže dostaneš originál, jen správně sestavenej pro DONNY BOY.
+- Když oficiální katalog pro tvůj firmware nic nemá, katalog se už nezavře, ale ukáže aplikace z ostatních zdrojů.
 
-Žádný ruční kompilování. Vybereš, klikneš a DonnyBoy se postará o zbytek, pokud to zdroj, licence a kompatibilita dovolí.
-
-**Důležitý:** produkční naplnění katalogu, nasazení API a celý instalační proces zatím nejsou ověřený. Dodatečný testy byly pro tohle vydání vynechaný. Překlad probíhá ze zdrojovýho kódu, ne dekompilací hotovýho FAP.
-
-NQLSH
+**Důležitý:** na skutečným telefonu a Flipperu tohle vydání zatím ověřený není.

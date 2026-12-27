@@ -512,6 +512,7 @@
   "appDeleteTooltip": "Smazat aplikaci",
   "appOpenPageTooltip": "Otevřít stránku aplikace",
   "appSectionDescription": "Popis",
+  "appCzechTranslationAvailable": "Pro tento Flipper je připraven český překlad DONNY BOY.",
   "appSectionChangelog": "Přehled změn",
   "appSectionDeveloper": "Vývojář",
   "appMetaVersion": "Verze",

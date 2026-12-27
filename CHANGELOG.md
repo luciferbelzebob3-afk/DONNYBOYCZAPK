@@ -1,5 +1,9 @@
 # Změny v DonnyBoy
 
+## 0.18.0
+
+Na stránce aplikace se teď ukáže značka "Pro tento Flipper je připraven český překlad DONNY BOY", pokud pro připojené zařízení existuje přeložená verze - dřív se to zjistilo až při instalaci.
+
 ## 1.0.0
 
 První oficiální vydání pro Android. Doplnil jsem český překlad, nastavil češtinu jako výchozí jazyk a sjednotil vzhled do černý, oranžový a stříbrný. Nový logo i ikona používají kluka v kapuci.

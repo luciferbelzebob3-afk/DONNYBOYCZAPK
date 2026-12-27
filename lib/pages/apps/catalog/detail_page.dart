@@ -11,6 +11,8 @@ import 'package:qunleashed/components/appbar.dart';
 
 import '../../../components/changelog_renderer.dart';
 import '../../../components/open_url.dart';
+import '../data/apps_backend.dart';
+import '../data/donny_release_index.dart';
 import '../data/models/category.dart';
 import '../data/models/detail.dart';
 import 'controller.dart';
@@ -148,7 +150,9 @@ class _AppDetailPageState extends State<AppDetailPage> {
           controller: _ctrl,
           knownCategory: widget.knownCategory,
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
+        _CzechTranslationBanner(alias: widget.alias),
+        const SizedBox(height: 8),
         if (cv != null && cv.screenshots.isNotEmpty) ...[
           _ScreenshotsRow(screenshots: cv.screenshots, title: card.name),
           const SizedBox(height: 18),
@@ -412,6 +416,59 @@ class _ScreenshotsRow extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// Small banner shown when a Czech DONNY BOY build of this app matches the
+/// connected device's firmware API - the same lookup [CatalogBinarySource]
+/// already does silently at install time, surfaced here so the user knows
+/// before tapping install. Empty (`SizedBox.shrink`) while unknown, on a
+/// mismatch, or with no device connected; never shows an error.
+class _CzechTranslationBanner extends StatefulWidget {
+  const _CzechTranslationBanner({required this.alias});
+  final String alias;
+
+  @override
+  State<_CzechTranslationBanner> createState() =>
+      _CzechTranslationBannerState();
+}
+
+class _CzechTranslationBannerState extends State<_CzechTranslationBanner> {
+  late final Future<Map<String, dynamic>?> _future = DonnyReleaseIndex.find(
+    widget.alias,
+    AppsBackend.instance.api.api,
+    AppsBackend.instance.api.target,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.data == null) return const SizedBox.shrink();
+        final colors = context.appColors;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: colors.accent.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Text('🇨🇿', style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  context.l10n.appCzechTranslationAvailable,
+                  style: TextStyle(color: colors.textPrimary, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

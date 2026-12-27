@@ -2872,6 +2872,11 @@
     "description": "Heading of the app description section."
   },
 
+  "appCzechTranslationAvailable": "A Czech DONNY BOY translation of this app is ready for your Flipper.",
+  "@appCzechTranslationAvailable": {
+    "description": "Shown on the app detail page when the connected device's firmware/API matches a Czech-translated build in the DONNY BOY catalog."
+  },
+
   "appSectionChangelog": "Changelog",
   "@appSectionChangelog": {
     "description": "Heading of the app changelog section."

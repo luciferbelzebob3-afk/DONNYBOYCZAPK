@@ -19,9 +19,11 @@ import '../data/device_source.dart';
 import '../data/install_engine.dart';
 import '../../../components/codec/fap/details.dart';
 import '../../../components/fap_facts.dart';
+import '../data/donny_release_index.dart';
 import '../data/models/installed_app.dart';
 import '../data/update_registry.dart';
 import '../icons/app_icon.dart';
+import '../../../components/open_url.dart';
 
 class AppsManagerPage extends StatefulWidget {
   const AppsManagerPage({super.key, this.onOpenCatalog, this.onOpenPlugins});
@@ -149,11 +151,35 @@ class _AppsManagerPageState extends State<AppsManagerPage> {
     );
   }
 
-  void _showActions(InstalledApp app) {
+  Future<void> _suggestTranslation(InstalledApp app) async {
+    final url = Uri(
+      scheme: 'https',
+      host: 'github.com',
+      path:
+          '/luciferbelzebob3-afk/DONNYBOYCZ-BUILD-SERVER/issues/new',
+      queryParameters: {
+        'title': 'Preklad: ${app.alias}',
+        'body': 'Prosim o cesky preklad aplikace "${app.alias}" '
+            '(${app.name}) pro DONNY BOY CZ.',
+      },
+    ).toString();
+    if (!mounted) return;
+    await openUrl(context, url);
+  }
+
+  void _showActions(InstalledApp app) async {
     final colors = context.appColors;
     final card = _updates.cardForUid(app.uid);
     final updatable = _updates.updatableAliases.contains(app.alias);
     final busy = _engine.actions.containsKey(app.alias);
+    final translated = _backend.deviceTarget == null
+        ? null
+        : await DonnyReleaseIndex.find(
+            app.alias,
+            _backend.deviceApi,
+            _backend.deviceTarget,
+          );
+    if (!mounted) return;
     AppActionSheet.show(
       context,
       icon: AppIcon(
@@ -241,6 +267,19 @@ class _AppsManagerPageState extends State<AppsManagerPage> {
             onTap: () =>
                 unawaited(guarded('[AppsManager] launch', () => _launch(app))),
           ),
+          if (translated == null && _backend.deviceTarget != null)
+            AppActionEntry(
+              label: ctx.l10n.appActionSuggestTranslation,
+              icon: Icons.translate,
+              color: colors.accent,
+              half: true,
+              onTap: () => unawaited(
+                guarded(
+                  '[AppsManager] suggest translation',
+                  () => _suggestTranslation(app),
+                ),
+              ),
+            ),
           AppActionEntry(
             label: ctx.l10n.appActionRestore,
             icon: Icons.restore,

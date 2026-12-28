@@ -9,18 +9,17 @@ DonnyBoy upravuju pro svůj firmware [DONNY BOY CZ](https://github.com/luciferbe
 Černý pozadí, oranžový detaily a náš kluk v kapuci. Žádnej účet navíc, žádný předplatný.
 
 <!-- android-release:start -->
-## Aktuální vydání: 1.0.3
+## Aktuální vydání: 1.0.4
 
-[**Stáhnout APK 1.0.3**](https://github.com/luciferbelzebob3-afk/DONNYBOYCZAPK/releases/download/v1.0.3/DonnyBoy-1.0.3.apk) · [Všechna vydání](https://github.com/luciferbelzebob3-afk/DONNYBOYCZAPK/releases)
+[**Stáhnout APK 1.0.4**](https://github.com/luciferbelzebob3-afk/DONNYBOYCZAPK/releases/download/v1.0.4/DonnyBoy-1.0.4.apk) · [Všechna vydání](https://github.com/luciferbelzebob3-afk/DONNYBOYCZAPK/releases)
 
-- Aplikace konečně pozná, jakou verzi DONNY BOY máš ve Flipperu. Starší verze? Nabídne aktualizaci. Máš aktuální? Dá ti pokoj. Flipper bez DONNY BOY dostane nabídku instalace.
-- Jeden velkej katalog aplikací roztříděnej podle kategorií. Spojuje oficiální katalog Flipperu, all-the-plugins a náš build server DONNY BOY.
-- Náš build server bere aplikace z několika kompatibilních zdrojů a kompiluje je beze změn přímo proti SDK DONNY BOY CZ. Do katalogu jde jen to, co má licenci povolující šíření a co se pro náš firmware opravdu sestaví. Teď je to 942 aplikací a seznam se každou noc sám aktualizuje.
-- Instalace jedním klepnutím: aplikace se stáhne z build serveru, ověří se kontrolní součet a rovnou se nahraje do Flipperu.
-- Překlad cizích aplikací jsme zrušili. Nemáme na úpravy cizích aplikací licence, takže dostaneš originál, jen správně sestavenej pro DONNY BOY.
-- Když oficiální katalog pro tvůj firmware nic nemá, katalog se už nezavře, ale ukáže aplikace z ostatních zdrojů.
+- V katalogu z našeho build serveru je teď 979 aplikací a 434 z nich je přeloženejch do češtiny (stav k 28. 12. 2026). Seznam se průběžně aktualizuje.
+- Když má aplikace českou verzi, katalog ti nabídne rovnou ji, i když je originál v oficiálním katalogu Flipperu. Ikona a obrázky zůstávají.
+- Na stránce přeložený aplikace uvidíš českou vlaječku, takže víš dopředu, že dostaneš češtinu.
+- Chybí ti u nainstalovaný aplikace čeština? V jejím menu je nově „Navrhnout český překlad“. Otevře předvyplněnou žádost na GitHubu, stačí ji odeslat.
+- Když máš ve Flipperu aktuální firmware, aplikace to řekne jasně: „Aktuální verze“ místo matoucího „Bez aktualizace“.
 
-**Důležitý:** na skutečným telefonu a Flipperu tohle vydání zatím ověřený není.
+Aktualizace jde nainstalovat přes verzi 1.0.3. Na skutečným telefonu a Flipperu tohle vydání zatím ověřený není.
 <!-- android-release:end -->
 
 ## Co v aplikaci najdeš

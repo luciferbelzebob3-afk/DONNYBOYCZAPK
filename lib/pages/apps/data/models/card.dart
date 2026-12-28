@@ -97,6 +97,9 @@ class AppCard {
   final AppCurrentVersion? currentVersion;
   final AtpEntry? atp;
 
+  /// Installing this card puts a Czech translation of the app on the Flipper.
+  final bool isCzech;
+
   const AppCard({
     required this.id,
     required this.alias,
@@ -106,6 +109,7 @@ class AppCard {
     required this.updatedAt,
     this.currentVersion,
     this.atp,
+    this.isCzech = false,
   });
 
   factory AppCard.fromAtp(
@@ -177,6 +181,33 @@ class AppCard {
           ),
         ),
       ),
+      isCzech: entry.isCzech,
+    );
+  }
+
+  /// This card with the icon and screenshots of [other], for a source that
+  /// publishes the app without pictures.
+  AppCard withPicturesOf(AppCard other) {
+    final version = currentVersion;
+    if (version == null) return this;
+    return AppCard(
+      id: id,
+      alias: alias,
+      categoryId: categoryId,
+      author: author,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      currentVersion: AppCurrentVersion(
+        id: version.id,
+        name: version.name,
+        version: version.version,
+        shortDescription: version.shortDescription,
+        iconUri: other.iconUri,
+        screenshots: other.screenshots,
+        currentBuild: version.currentBuild,
+      ),
+      atp: atp,
+      isCzech: isCzech,
     );
   }
 

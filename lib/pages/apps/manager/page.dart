@@ -12,6 +12,7 @@ import '../../../components/filelist/columns.dart';
 import '../../../components/filelist/empty_view.dart';
 import '../../../components/filelist/toolbar.dart';
 import '../../../components/notification.dart';
+import '../../../components/open_url.dart';
 import '../../../theme/theme.dart';
 import '../actions.dart';
 import '../data/apps_backend.dart';
@@ -149,6 +150,26 @@ class _AppsManagerPageState extends State<AppsManagerPage> {
     );
   }
 
+  /// Whether to offer asking for a Czech translation of [app]: only once the
+  /// build server's list is here to say that it has none.
+  bool _lacksTranslation(InstalledApp app) =>
+      _backend.donny.index != null &&
+      !(_backend.donny.entryFor(app.alias)?.isCzech ?? false);
+
+  Future<void> _suggestTranslation(InstalledApp app) => openUrl(
+    context,
+    Uri.https(
+      'github.com',
+      '/luciferbelzebob3-afk/DONNYBOYCZ-BUILD-SERVER/issues/new',
+      {
+        'title': 'Překlad: ${app.name}',
+        'body':
+            'Prosím o český překlad aplikace ${app.name} '
+            '(`${app.alias}`) pro DONNY BOY CZ.',
+      },
+    ).toString(),
+  );
+
   void _showActions(InstalledApp app) {
     final colors = context.appColors;
     final card = _updates.cardForUid(app.uid);
@@ -272,6 +293,18 @@ class _AppsManagerPageState extends State<AppsManagerPage> {
               guarded('[AppsManager] uninstall', () => _uninstall(app)),
             ),
           ),
+          if (_lacksTranslation(app))
+            AppActionEntry(
+              label: ctx.l10n.appActionSuggestTranslation,
+              icon: Icons.translate_outlined,
+              color: colors.accent,
+              onTap: () => unawaited(
+                guarded(
+                  '[AppsManager] suggest translation',
+                  () => _suggestTranslation(app),
+                ),
+              ),
+            ),
         ],
       ],
     );

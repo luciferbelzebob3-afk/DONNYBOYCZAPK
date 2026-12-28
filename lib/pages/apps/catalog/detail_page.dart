@@ -148,6 +148,10 @@ class _AppDetailPageState extends State<AppDetailPage> {
           controller: _ctrl,
           knownCategory: widget.knownCategory,
         ),
+        if (card.isCzech) ...[
+          const SizedBox(height: 10),
+          const _CzechTranslationBanner(),
+        ],
         const SizedBox(height: 18),
         if (cv != null && cv.screenshots.isNotEmpty) ...[
           _ScreenshotsRow(screenshots: cv.screenshots, title: card.name),
@@ -411,6 +415,35 @@ class _ScreenshotsRow extends StatelessWidget {
             child: ScreenshotFrame(url: screenshots[i]),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Says that installing this app installs its Czech translation.
+class _CzechTranslationBanner extends StatelessWidget {
+  const _CzechTranslationBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.accent.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const Text('🇨🇿', style: TextStyle(fontSize: 16)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              context.l10n.appCzechTranslationAvailable,
+              style: TextStyle(color: colors.textPrimary, fontSize: 13),
+            ),
+          ),
+        ],
       ),
     );
   }

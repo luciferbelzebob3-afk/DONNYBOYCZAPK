@@ -8,10 +8,10 @@ import '../../../services/logging.dart';
 ///
 /// The build server takes apps from compatible sources - the official Flipper
 /// catalog, all-the-plugins, flipperzero-good-faps and the firmware forks that
-/// carry external apps - and compiles each one unchanged against the SDK of
-/// the latest DONNY BOY CZ release. Only apps whose licence allows
-/// redistribution and that actually build for that API end up here. Nothing is
-/// translated or patched: the build server has no licence to modify them.
+/// carry external apps - and compiles each one against the SDK of the latest
+/// DONNY BOY CZ release. Only apps whose licence allows redistribution and that
+/// actually build for that API end up here. Some are compiled unchanged, others
+/// with their texts translated; the index marks those with `language`.
 const String kDonnyAppsIndexUrl =
     'https://raw.githubusercontent.com/luciferbelzebob3-afk/'
     'DONNYBOYCZ-BUILD-SERVER/main/distribution/donny-apps.json';
@@ -49,6 +49,7 @@ class DonnyAppEntry {
     required this.sha256,
     required this.size,
     required this.updatedAt,
+    required this.language,
   });
 
   final String appId;
@@ -61,7 +62,7 @@ class DonnyAppEntry {
   final String description;
   final String author;
 
-  /// `owner/repo` the app was compiled from, unchanged.
+  /// `owner/repo` the app was compiled from.
   final String repository;
   final String? license;
 
@@ -73,6 +74,12 @@ class DonnyAppEntry {
 
   /// Seconds since the epoch, or null when the build server did not know.
   final int? updatedAt;
+
+  /// The language the app's texts were translated to, or null for an app
+  /// compiled as its author wrote it.
+  final String? language;
+
+  bool get isCzech => language == 'cs';
 
   String get displayName => name.isNotEmpty ? name : appId;
 
@@ -102,6 +109,7 @@ class DonnyAppEntry {
     final size = raw['size'];
     final updated = raw['updated_at'];
     final license = text('license');
+    final language = text('language').toLowerCase();
     return DonnyAppEntry(
       appId: appId,
       name: text('name'),
@@ -116,6 +124,7 @@ class DonnyAppEntry {
       sha256: hash,
       size: size is num && size > 0 ? size.toInt() : null,
       updatedAt: updated is num && updated > 0 ? updated.toInt() : null,
+      language: language.isEmpty ? null : language,
     );
   }
 }

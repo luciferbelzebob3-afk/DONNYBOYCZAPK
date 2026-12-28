@@ -6,7 +6,9 @@ import 'models/card.dart';
 /// is also in the official catalog, and the build server compiles from both.
 /// One card per alias decides which install it gets:
 ///
-/// * with [preferOfficial], the official catalog first: it serves this exact
+/// * a Czech translation from the build server always, because nothing else has
+///   one. It borrows the pictures of the official card it stands in for;
+/// * then, with [preferOfficial], the official catalog first: it serves this exact
 ///   firmware API, and its cards carry screenshots and descriptions;
 /// * otherwise the build server first, because the official catalog is only
 ///   standing in with its nearest API, and the build server compiled against
@@ -18,9 +20,18 @@ List<AppCard> mergeCatalogSources({
   required List<AppCard> atp,
   required bool preferOfficial,
 }) {
+  final officialByAlias = {for (final card in official) card.alias: card};
+  final czech = [
+    for (final card in donny)
+      if (card.isCzech)
+        switch (officialByAlias[card.alias]) {
+          final AppCard twin => card.withPicturesOf(twin),
+          null => card,
+        },
+  ];
   final ordered = preferOfficial
-      ? [official, donny, atp]
-      : [donny, official, atp];
+      ? [czech, official, donny, atp]
+      : [czech, donny, official, atp];
   final seen = <String>{};
   return [
     for (final source in ordered)

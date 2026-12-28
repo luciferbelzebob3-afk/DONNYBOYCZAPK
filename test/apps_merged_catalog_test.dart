@@ -18,6 +18,7 @@ Map<String, Object?> _row(
   String category = 'games',
   String url = 'https://github.com/luciferbelzebob3-afk/DONNYBOYCZ-BUILD-SERVER/releases/download/apps-1.0.7/snake.fap',
   String hash = _hash,
+  String? language,
 }) => {
   'id': id,
   'name': 'App $id',
@@ -29,6 +30,7 @@ Map<String, Object?> _row(
   'download_url': url,
   'sha256': hash,
   'size': 4,
+  'language': ?language,
 };
 
 AppCard _official(String alias) => AppCard(
@@ -163,6 +165,44 @@ void main() {
         preferOfficial: true,
       );
       expect(atpOnly.single.isAtp, isTrue);
+    });
+
+    test('a Czech translation wins and keeps the official pictures', () {
+      final czech = AppCard.fromDonny(
+        DonnyAppEntry.tryParse(_row('snake', language: 'cs'))!,
+        api: '87.1',
+        categoryId: kCategoryIdsByKey['games']!,
+      );
+      const official = AppCard(
+        id: 'uid-snake',
+        alias: 'snake',
+        categoryId: '',
+        author: '',
+        createdAt: 1,
+        updatedAt: 1,
+        currentVersion: AppCurrentVersion(
+          id: 'v',
+          name: 'Snake',
+          version: '2.0',
+          shortDescription: '',
+          iconUri: 'https://example.com/icon.png',
+          screenshots: ['https://example.com/shot.png'],
+        ),
+      );
+      for (final preferOfficial in [true, false]) {
+        final card = mergeCatalogSources(
+          official: [official],
+          donny: [czech],
+          atp: [atp],
+          preferOfficial: preferOfficial,
+        ).single;
+        expect(card.isDonny, isTrue);
+        expect(card.isCzech, isTrue);
+        expect(card.currentVersion!.id, _hash);
+        expect(card.iconUri, 'https://example.com/icon.png');
+        expect(card.screenshots, ['https://example.com/shot.png']);
+      }
+      expect(donny.isCzech, isFalse);
     });
 
     test('filters by category and every word of the search', () {
